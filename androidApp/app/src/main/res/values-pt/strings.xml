@@ -37,6 +37,8 @@
     <string name="to_start">Ao início</string>
     <string name="move_back">Voltar um lance</string>
     <string name="move_forward">Avançar um lance</string>
+    <string name="move_back_hint">Lance anterior. Mantenha premido para ir ao início</string>
+    <string name="move_forward_hint">Lance seguinte. Mantenha premido para ir ao fim da linha</string>
     <string name="to_end">Ao fim da linha</string>
     <string name="next_moves">Próximo:</string>
     <string name="board_description">Tabuleiro, posição após %1$s</string>

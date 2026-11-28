@@ -37,6 +37,8 @@
     <string name="to_start">Au début</string>
     <string name="move_back">Coup précédent</string>
     <string name="move_forward">Coup suivant</string>
+    <string name="move_back_hint">Coup précédent. Maintenez pour aller au début</string>
+    <string name="move_forward_hint">Coup suivant. Maintenez pour aller à la fin de la ligne</string>
     <string name="to_end">À la fin de la ligne</string>
     <string name="next_moves">Suite :</string>
     <string name="board_description">Échiquier, position après %1$s</string>

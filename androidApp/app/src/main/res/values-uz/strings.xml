@@ -37,6 +37,8 @@
     <string name="to_start">Boshiga</string>
     <string name="move_back">Bir yurish orqaga</string>
     <string name="move_forward">Bir yurish oldinga</string>
+    <string name="move_back_hint">Oldingi yurish. Boshiga oʻtish uchun bosib turing</string>
+    <string name="move_forward_hint">Keyingi yurish. Liniya oxiriga oʻtish uchun bosib turing</string>
     <string name="to_end">Liniya oxiriga</string>
     <string name="next_moves">Keyin:</string>
     <string name="board_description">Taxta, %1$sdan keyingi pozitsiya</string>

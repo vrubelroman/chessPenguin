@@ -37,6 +37,8 @@
     <string name="to_start">All\'inizio</string>
     <string name="move_back">Mossa indietro</string>
     <string name="move_forward">Mossa avanti</string>
+    <string name="move_back_hint">Mossa precedente. Tieni premuto per andare all\'inizio</string>
+    <string name="move_forward_hint">Mossa successiva. Tieni premuto per andare alla fine della linea</string>
     <string name="to_end">Alla fine della linea</string>
     <string name="next_moves">Seguito:</string>
     <string name="board_description">Scacchiera, posizione dopo %1$s</string>

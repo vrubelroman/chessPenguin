@@ -36,6 +36,8 @@
     <string name="to_start">Zum Anfang</string>
     <string name="move_back">Zug zurück</string>
     <string name="move_forward">Zug vor</string>
+    <string name="move_back_hint">Vorheriger Zug. Gedrückt halten: zum Anfang</string>
+    <string name="move_forward_hint">Nächster Zug. Gedrückt halten: zum Ende der Variante</string>
     <string name="to_end">Zum Ende der Variante</string>
     <string name="next_moves">Weiter:</string>
     <string name="board_description">Brett, Stellung nach %1$s</string>

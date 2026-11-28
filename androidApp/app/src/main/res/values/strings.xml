@@ -37,6 +37,8 @@
     <string name="to_start">To the start</string>
     <string name="move_back">Move back</string>
     <string name="move_forward">Move forward</string>
+    <string name="move_back_hint">Previous move. Hold for the first position</string>
+    <string name="move_forward_hint">Next move. Hold for the end of the line</string>
     <string name="to_end">To the end of the line</string>
     <string name="next_moves">Next:</string>
     <string name="board_description">Board, position after %1$s</string>

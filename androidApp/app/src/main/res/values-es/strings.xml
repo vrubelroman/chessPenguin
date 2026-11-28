@@ -37,6 +37,8 @@
     <string name="to_start">Al inicio</string>
     <string name="move_back">Jugada atrás</string>
     <string name="move_forward">Jugada adelante</string>
+    <string name="move_back_hint">Jugada anterior. Mantén pulsado para ir al inicio</string>
+    <string name="move_forward_hint">Jugada siguiente. Mantén pulsado para ir al final de la línea</string>
     <string name="to_end">Al final de la línea</string>
     <string name="next_moves">Siguiente:</string>
     <string name="board_description">Tablero, posición tras %1$s</string>

@@ -38,6 +38,8 @@
     <string name="to_start">В начало</string>
     <string name="move_back">Ход назад</string>
     <string name="move_forward">Ход вперёд</string>
+    <string name="move_back_hint">Предыдущий ход. Удерживайте для перехода в начало</string>
+    <string name="move_forward_hint">Следующий ход. Удерживайте для перехода в конец линии</string>
     <string name="to_end">В конец линии</string>
     <string name="next_moves">Дальше:</string>
     <string name="board_description">Доска, позиция после %1$s</string>

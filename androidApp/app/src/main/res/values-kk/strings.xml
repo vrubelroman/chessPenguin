@@ -36,6 +36,8 @@
     <string name="to_start">Басына</string>
     <string name="move_back">Бір жүріс артқа</string>
     <string name="move_forward">Бір жүріс алға</string>
+    <string name="move_back_hint">Алдыңғы жүріс. Басына өту үшін басып тұрыңыз</string>
+    <string name="move_forward_hint">Келесі жүріс. Варианттың соңына өту үшін басып тұрыңыз</string>
     <string name="to_end">Варианттың соңына</string>
     <string name="next_moves">Келесі:</string>
     <string name="board_description">Тақта, %1$s кейінгі позиция</string>
