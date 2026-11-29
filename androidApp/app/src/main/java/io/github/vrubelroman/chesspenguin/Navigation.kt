@@ -45,11 +45,18 @@ import io.github.vrubelroman.chesspenguin.ui.NEW_GAME
 import io.github.vrubelroman.chesspenguin.ui.PLAY_GAME
 import io.github.vrubelroman.chesspenguin.ui.GamesScreen
 import io.github.vrubelroman.chesspenguin.ui.OnlineScreen
+import io.github.vrubelroman.chesspenguin.ui.PlayersScreen
+import io.github.vrubelroman.chesspenguin.ui.PrepScreen
+import io.github.vrubelroman.chesspenguin.ui.PrepStart
 import kotlinx.serialization.Serializable
 
 @Serializable data object Databases : NavKey
 
 @Serializable data class Games(val db: String) : NavKey
+
+@Serializable data class Players(val db: String) : NavKey
+
+@Serializable data class Preparation(val request: PrepStart) : NavKey
 
 /// The game at `place` on the list of games found by `query` in the database (kept, so
 /// the same game comes back after Android restarts the app).
@@ -188,10 +195,35 @@ fun MainNavigation() {
                 }, onOpenDatabase = { id -> backStack.add(Games(id)) })
             }
             entry<Games> { key ->
-                GamesScreen(key.db, onBack = { backStack.removeLastOrNull() }, onGame = { place, query -> backStack.add(GameAt(key.db, place, query)) })
+                GamesScreen(
+                    key.db,
+                    onBack = { backStack.removeLastOrNull() },
+                    onGame = { place, query -> backStack.add(GameAt(key.db, place, query)) },
+                    onPlayers = { backStack.add(Players(key.db)) },
+                )
+            }
+            entry<Players> { key ->
+                PlayersScreen(
+                    key.db,
+                    onBack = { backStack.removeLastOrNull() },
+                    onPrepare = { player, white ->
+                        backStack.add(Preparation(PrepStart(db = key.db, player = player.name, white = white)))
+                    },
+                )
+            }
+            entry<Preparation> { key ->
+                PrepScreen(key.request, onBack = { backStack.removeLastOrNull() })
             }
             entry<GameAt> { key ->
-                GameScreen(key.db, key.place, key.query, onBack = { backStack.removeLastOrNull() }, onSettings = { backStack.add(SettingsKey) }, onPlayGame = { backStack.add(PlayKey) })
+                GameScreen(
+                    key.db,
+                    key.place,
+                    key.query,
+                    onBack = { backStack.removeLastOrNull() },
+                    onSettings = { backStack.add(SettingsKey) },
+                    onPlayGame = { backStack.add(PlayKey) },
+                    onPrepare = { backStack.add(Preparation(it)) },
+                )
             }
             entry<SettingsKey> {
                 SettingsScreen(

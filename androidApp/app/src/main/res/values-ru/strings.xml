@@ -38,6 +38,8 @@
     <string name="to_start">В начало</string>
     <string name="move_back">Ход назад</string>
     <string name="move_forward">Ход вперёд</string>
+    <string name="move_back_hint">Предыдущий ход. Удерживайте для перехода в начало</string>
+    <string name="move_forward_hint">Следующий ход. Удерживайте для перехода в конец линии</string>
     <string name="to_end">В конец линии</string>
     <string name="next_moves">Дальше:</string>
     <string name="board_description">Доска, позиция после %1$s</string>
@@ -685,4 +687,71 @@
     <string name="strength_range">%1$s, от %2$s до %3$s</string>
     <string name="strength">Сила</string>
     <string name="books_delete_cd">Удалить дебютные книги</string>
+
+    <!-- Подготовка к сопернику (задача 48). -->
+    <string name="players">Игроки</string>
+    <string name="player_name_hint">Имя игрока</string>
+    <string name="players_read_failed">Не удалось прочитать игроков</string>
+    <string name="reading_players">Читаю игроков…</string>
+    <string name="no_named_players">В этой базе нет именованных игроков</string>
+    <string name="player_not_found">Игрок не найден</string>
+    <string name="to_games">К партиям</string>
+    <string name="reset_search">Сбросить поиск</string>
+    <string name="prepare_action">Подготовиться</string>
+    <string name="prep_choose_color">Выберите цвет</string>
+    <string name="prep_against_player">Подготовиться к %1$s</string>
+    <string name="prep_against_white">Против белых</string>
+    <string name="prep_against_black">Против чёрных</string>
+    <string name="prep_opponent">Подготовиться к сопернику…</string>
+    <string name="prep_title">Подготовка к сопернику</string>
+    <string name="prep_close_engine_line">Сначала закройте линию движка</string>
+    <!--suppress TypographyDashes: literal PGN null move -->
+    <string name="prep_null_move_unavailable">Поиск после учебного -- недоступен</string>
+    <string name="prep_as_white">Белыми</string>
+    <string name="prep_as_black">Чёрными</string>
+    <string name="prep_move_failed">Не удалось сделать ход</string>
+    <string name="prep_play_continuation">Сыграть %1$s, %2$s, %3$s процентов</string>
+    <string name="prep_board_start">Доска, начальная позиция. Внизу %1$s.</string>
+    <string name="prep_board_after">Доска, позиция после %1$s. Внизу %2$s.</string>
+    <string name="turn_white">ход белых</string>
+    <string name="turn_black">ход чёрных</string>
+    <string name="prep_opponent_plays">Соперник играет</string>
+    <string name="prep_opponents_play">Его оппоненты играют</string>
+    <string name="prep_after">после %1$s</string>
+    <string name="prep_beginning">начало</string>
+    <string name="prep_context_description">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="prep_failed">Не удалось посчитать продолжения</string>
+    <string name="prep_no_memory">Недостаточно памяти для поиска по этой базе</string>
+    <string name="prep_calculating">Считаю продолжения…</string>
+    <string name="prep_position_absent">В партиях %1$s этой позиции нет</string>
+    <string name="prep_position_absent_hint">Можно продолжить на доске или вернуться назад</string>
+    <string name="prep_all_ended">Все партии здесь закончились</string>
+    <string name="prep_ended_here">Здесь закончились: %1$s</string>
+    <string name="prep_no_normal">Нет обычного продолжения: %1$s</string>
+    <string name="to_game">К партии</string>
+    <string name="to_players">К игрокам</string>
+    <string name="prep_choose_move">Выберите ход</string>
+    <plurals name="prep_wins">
+        <item quantity="one">%1$s победа</item>
+        <item quantity="few">%1$s победы</item>
+        <item quantity="many">%1$s побед</item>
+        <item quantity="other">%1$s победы</item>
+    </plurals>
+    <plurals name="prep_draws">
+        <item quantity="one">%1$s ничья</item>
+        <item quantity="few">%1$s ничьи</item>
+        <item quantity="many">%1$s ничьих</item>
+        <item quantity="other">%1$s ничьи</item>
+    </plurals>
+    <plurals name="prep_losses">
+        <item quantity="one">%1$s поражение</item>
+        <item quantity="few">%1$s поражения</item>
+        <item quantity="many">%1$s поражений</item>
+        <item quantity="other">%1$s поражения</item>
+    </plurals>
+    <string name="prep_unknown_accessibility">Неизвестных исходов: %1$d; они не входят в знаменатель процентов.</string>
+    <string name="prep_continuation_description">%1$s. %2$d из %3$s, %4$s процентов. Результаты %5$s: %6$s, %7$s, %8$s; %9$s, %10$s и %11$s процентов. %12$s Сыграть.</string>
+    <string name="prep_play">Сыграть</string>
+    <string name="prep_unknown_short">ещё %1$s</string>
+    <string name="prep_wdl_counts">+%1$s =%2$s −%3$s · W/D/L %4$s/%5$s/%6$s %%</string>
 </resources>

@@ -36,6 +36,8 @@
     <string name="to_start">Басына</string>
     <string name="move_back">Бір жүріс артқа</string>
     <string name="move_forward">Бір жүріс алға</string>
+    <string name="move_back_hint">Алдыңғы жүріс. Басына өту үшін басып тұрыңыз</string>
+    <string name="move_forward_hint">Келесі жүріс. Варианттың соңына өту үшін басып тұрыңыз</string>
     <string name="to_end">Варианттың соңына</string>
     <string name="next_moves">Келесі:</string>
     <string name="board_description">Тақта, %1$s кейінгі позиция</string>
@@ -668,4 +670,56 @@
     <string name="strength_range">%1$s, %2$s-ден %3$s-ге дейін</string>
     <string name="strength">Күші</string>
     <string name="books_delete_cd">Дебют кітаптарын жою</string>
+
+    <!-- Қарсыласқа дайындық (48-тапсырма). -->
+    <string name="players">Ойыншылар</string>
+    <string name="player_name_hint">Ойыншының аты</string>
+    <string name="players_read_failed">Ойыншыларды оқу мүмкін болмады</string>
+    <string name="reading_players">Ойыншылар оқылуда…</string>
+    <string name="no_named_players">Бұл базада аты көрсетілген ойыншылар жоқ</string>
+    <string name="player_not_found">Ойыншы табылмады</string>
+    <string name="to_games">Партияларға оралу</string>
+    <string name="reset_search">Іздеуді тазалау</string>
+    <string name="prepare_action">Дайындалу</string>
+    <string name="prep_choose_color">Түсті таңдаңыз</string>
+    <string name="prep_against_player">Қарсыласқа дайындалу %1$s</string>
+    <string name="prep_against_white">Ақтарға қарсы</string>
+    <string name="prep_against_black">Қараларға қарсы</string>
+    <string name="prep_opponent">Қарсыласқа дайындалу…</string>
+    <string name="prep_title">Қарсыласқа дайындық</string>
+    <string name="prep_close_engine_line">Алдымен қозғалтқыш желісін жабыңыз</string>
+    <!--suppress TypographyDashes: literal PGN null move -->
+    <string name="prep_null_move_unavailable">Оқу -- кейін іздеу қолжетімсіз</string>
+    <string name="prep_as_white">Ақтар</string>
+    <string name="prep_as_black">Қаралар</string>
+    <string name="prep_move_failed">Бұл жүрісті жасау мүмкін болмады</string>
+    <string name="prep_play_continuation">%1$s жүру, %2$s, %3$s пайыз</string>
+    <string name="prep_board_start">Тақта, бастапқы позиция. Төменде %1$s.</string>
+    <string name="prep_board_after">Тақта, %1$s кейінгі позиция. Төменде %2$s.</string>
+    <string name="turn_white">Ақтардың жүрісі</string>
+    <string name="turn_black">Қаралардың жүрісі</string>
+    <string name="prep_opponent_plays">Қарсылас жүреді</string>
+    <string name="prep_opponents_play">Оның қарсыластары жүреді</string>
+    <string name="prep_after">%1$s кейін</string>
+    <string name="prep_beginning">басы</string>
+    <string name="prep_context_description">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="prep_failed">Жалғастарды есептеу мүмкін болмады</string>
+    <string name="prep_no_memory">Бұл базадан іздеуге жад жеткіліксіз</string>
+    <string name="prep_calculating">Жалғастар есептелуде…</string>
+    <string name="prep_position_absent">%1$s партияларында бұл позиция жоқ</string>
+    <string name="prep_position_absent_hint">Тақтада жалғастыруға немесе артқа оралуға болады</string>
+    <string name="prep_all_ended">Барлық партия осы жерде аяқталды</string>
+    <string name="prep_ended_here">Осы жерде аяқталды: %1$s</string>
+    <string name="prep_no_normal">Қалыпты жалғас жоқ: %1$s</string>
+    <string name="to_game">Партияға оралу</string>
+    <string name="to_players">Ойыншыларға оралу</string>
+    <string name="prep_choose_move">Жүрісті таңдаңыз</string>
+    <plurals name="prep_wins"><item quantity="one">%1$s жеңіс</item><item quantity="other">%1$s жеңіс</item></plurals>
+    <plurals name="prep_draws"><item quantity="one">%1$s тең ойын</item><item quantity="other">%1$s тең ойын</item></plurals>
+    <plurals name="prep_losses"><item quantity="one">%1$s жеңіліс</item><item quantity="other">%1$s жеңіліс</item></plurals>
+    <string name="prep_unknown_accessibility">Белгісіз нәтижелер: %1$d; олар пайызға кірмейді.</string>
+    <string name="prep_continuation_description">%1$s. %3$s ішінен %2$d, %4$s пайыз. %5$s нәтижелері: %6$s, %7$s, %8$s; %9$s, %10$s және %11$s пайыз. %12$s Жүру.</string>
+    <string name="prep_play">Жүру</string>
+    <string name="prep_unknown_short">тағы %1$s</string>
+    <string name="prep_wdl_counts">+%1$s =%2$s −%3$s · W/D/L %4$s/%5$s/%6$s %%</string>
 </resources>

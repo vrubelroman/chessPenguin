@@ -262,6 +262,54 @@ impl PositionTable {
         Some(collector.finish(&query.position))
     }
 
+    /// The first main-line occurrence of every game, not a variation or a repetition.
+    pub fn search_first(
+        &self,
+        db: &PgnDatabase,
+        candidates: Option<&[u32]>,
+        query: &PositionQuery,
+        cancel: &AtomicBool,
+    ) -> Option<PositionOutcome> {
+        let _ = db;
+        let key = query.key();
+        let lo = self.keys.partition_point(|&k| k < key);
+        let hi = lo + self.keys[lo..].partition_point(|&k| k == key);
+        let line: Option<Vec<u16>> = query
+            .line
+            .as_ref()
+            .map(|l| l.iter().map(|m| encode(position::uci(m))).collect());
+        let mut collector = Collector::default();
+        let mut cand = 0;
+        let mut game = 0;
+        let mut i = lo;
+        while i < hi {
+            if (i - lo) % 4096 == 0 && cancel.load(Ordering::Relaxed) {
+                return None;
+            }
+            let node = self.refs[i] >> 1;
+            if node >= self.starts[game + 1] {
+                game += self.starts[game..].partition_point(|&s| s <= node) - 1;
+            }
+            let end = self.starts[game + 1];
+            let mut j = i + 1;
+            while j < hi && self.refs[j] >> 1 < end {
+                j += 1;
+            }
+            let wanted = match candidates {
+                None => true,
+                Some(c) => {
+                    cand += c[cand..].partition_point(|&g| (g as usize) < game);
+                    c.get(cand).is_some_and(|&g| g as usize == game)
+                }
+            };
+            if wanted {
+                self.collect_first(game, &self.refs[i..j], line.as_deref(), &mut collector);
+            }
+            i = j;
+        }
+        Some(collector.finish(&query.position))
+    }
+
     /// Adds game `game` whose entries for the position are `refs`.
     fn collect(&self, game: usize, refs: &[u32], line: Option<&[u16]>, out: &mut Collector) {
         let meta = self.meta[game];
@@ -336,6 +384,59 @@ impl PositionTable {
                 meta.year,
             );
         }
+    }
+
+    fn collect_first(&self, game: usize, refs: &[u32], line: Option<&[u16]>, out: &mut Collector) {
+        let meta = self.meta[game];
+        let mut occurrences = refs.iter().filter_map(|&r| {
+            let node = (r >> 1) as usize;
+            (!self.nodes[node].in_variation()).then_some((node, r & 1 == 1))
+        });
+        let Some((raw_at, ended)) = occurrences.next() else {
+            return;
+        };
+        let at = if ended {
+            raw_at
+        } else {
+            self.nodes[raw_at].parent().unwrap_or(raw_at)
+        };
+        let next = if ended {
+            None
+        } else {
+            Some(decode(self.nodes[raw_at].mv))
+        };
+        if self.after_teaching_null(at) {
+            return;
+        }
+        let same_order = self.same_order(at, meta, line);
+        let index = game as u32;
+        out.add(
+            Match {
+                index,
+                ply: u32::from(self.nodes[at].ply),
+                same_order,
+                in_variation: false,
+                next,
+            },
+            next,
+            meta.result,
+            meta.white_elo,
+            meta.black_elo,
+            meta.year,
+        );
+    }
+
+    /// A position after a teaching null move is not part of the played opening line.
+    fn after_teaching_null(&self, at: usize) -> bool {
+        let mut current = Some(at);
+        while let Some(node) = current {
+            let n = self.nodes[node];
+            if n.parent().is_some() && n.mv == NULL_MOVE {
+                return true;
+            }
+            current = n.parent();
+        }
+        false
     }
 
     /// The move of the first child of node `at` among the entries `refs` of its game
@@ -646,6 +747,90 @@ mod tests {
                 m(6, 3, true, false),
             ]
         );
+    }
+
+    #[test]
+    fn the_played_line_counts_only_its_first_occurrence() {
+        let db = db(PGN);
+        let t = table(&db);
+        let out = t
+            .search_first(
+                &db,
+                None,
+                &query(&["d4", "d5", "Nf3"]),
+                &AtomicBool::new(false),
+            )
+            .unwrap();
+        let found: Vec<(u32, u32)> = out.matches.iter().map(|m| (m.index, m.ply)).collect();
+        assert_eq!(found, vec![(0, 3), (1, 3), (3, 3), (4, 0), (6, 3)]);
+        assert_eq!(
+            out.moves
+                .iter()
+                .map(|m| (m.san.as_str(), m.tally.games, m.main_line_games))
+                .collect::<Vec<_>>(),
+            vec![("Nf6", 3, 3), ("e6", 1, 1)]
+        );
+        assert_eq!(out.ended.games, 1);
+        assert_eq!(out.ended.draws, 1);
+        let nf6 = &out.moves[0];
+        assert_eq!((nf6.tally.white_wins, nf6.tally.black_wins), (2, 1));
+        assert!(out.matches.iter().all(|m| !m.in_variation));
+        assert_eq!(
+            out.matches
+                .iter()
+                .map(|m| m.index)
+                .filter(|&i| i == 2)
+                .count(),
+            0
+        );
+        assert_eq!(out.matches[0].next, Some(nf6.uci));
+        assert_eq!(out.matches[2].next, None);
+        let candidates = t
+            .search_first(
+                &db,
+                Some(&[0, 2, 6]),
+                &query(&["d4", "d5", "Nf3"]),
+                &AtomicBool::new(false),
+            )
+            .unwrap();
+        assert_eq!(
+            candidates
+                .matches
+                .iter()
+                .map(|m| m.index)
+                .collect::<Vec<_>>(),
+            vec![0, 6]
+        );
+        let after_null: Chess = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+            .parse::<shakmaty::fen::Fen>()
+            .unwrap()
+            .into_position(shakmaty::CastlingMode::Standard)
+            .unwrap();
+        let after_null = t
+            .search_first(
+                &db,
+                None,
+                &PositionQuery::new(after_null, None),
+                &AtomicBool::new(false),
+            )
+            .unwrap();
+        assert!(
+            after_null.matches.is_empty(),
+            "a teaching null move is not a played continuation"
+        );
+        // A repeated position must not choose a later transposition branch.
+        let repeat = crate::pgn_positions::tests::db(
+            "[Event \"repeat\"]\n1. Nf3 d5 2. d4 Nf6 3. Ng1 Ng8 4. Nf3 e6 *\n",
+        );
+        let table = table(&repeat);
+        let q = query(&["Nf3", "d5", "d4", "Nf6", "Ng1", "Ng8", "Nf3"]);
+        let out = table
+            .search_first(&repeat, None, &q, &AtomicBool::new(false))
+            .unwrap();
+        assert_eq!(out.matches[0].ply, 3);
+        assert!(!out.matches[0].same_order);
+        assert_eq!(out.moves[0].san, "Nf6");
+        assert_eq!(out.moves.len(), 1);
     }
 
     #[test]

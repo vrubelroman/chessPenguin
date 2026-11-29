@@ -73,6 +73,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Groups
 import io.github.vrubelroman.chesspenguin.theme.Tabular
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -86,7 +87,12 @@ private const val CHUNK = 100
 /// The games of a database, with a search (android-ui.md §6).
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GamesScreen(db: String, onBack: () -> Unit, onGame: (place: Int, query: String) -> Unit) {
+fun GamesScreen(
+    db: String,
+    onBack: () -> Unit,
+    onGame: (place: Int, query: String) -> Unit,
+    onPlayers: () -> Unit = {},
+) {
     val app = app()
     val entries by app.library.entries.collectAsState()
     val entry = entries.firstOrNull { it.id == db }
@@ -196,6 +202,7 @@ fun GamesScreen(db: String, onBack: () -> Unit, onGame: (place: Int, query: Stri
                             if (query.isEmpty()) searching = false else query = ""
                         }) { Icon(Icons.Rounded.Close, stringResource(R.string.clear)) }
                     } else if (database != null) {
+                        IconButton(onClick = onPlayers) { Icon(Icons.Rounded.Groups, stringResource(R.string.players)) }
                         IconButton(onClick = { searching = true }) { Icon(Icons.Rounded.Search, stringResource(R.string.search)) }
                         // A downloaded database: its new games from here, where they are
                         // looked for (android-ui.md §23.3); ✕ while they come.

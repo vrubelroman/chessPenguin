@@ -5,19 +5,20 @@ import android.content.res.Configuration
 import android.content.Intent
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.navigationBars
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Memory
@@ -44,11 +46,10 @@ import androidx.compose.material.icons.rounded.SmartToy
 import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.FirstPage
-import androidx.compose.material.icons.rounded.LastPage
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.QueryStats
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -70,7 +71,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -85,6 +85,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -94,10 +95,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -119,7 +124,6 @@ import io.github.vrubelroman.chesspenguin.data.enginePosition
 import io.github.vrubelroman.chesspenguin.theme.LocalChessColors
 import io.github.vrubelroman.chesspenguin.theme.Tabular
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -147,6 +151,7 @@ fun GameScreen(
     onSettings: () -> Unit,
     onPlayGame: () -> Unit = {},
     onOpenDatabase: (String) -> Unit = {},
+    onPrepare: (PrepStart) -> Unit = {},
 ) {
     val app = app()
     val context = LocalContext.current
@@ -295,6 +300,7 @@ fun GameScreen(
     val reviewCycle = remember(place) { HashMap<Pair<Boolean, MoveJudgement>, Int>() }
     var menu by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf(false) }
+    var prepSheet by remember(place) { mutableStateOf(false) }
     @Suppress("DEPRECATION")
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val pgnCopied = stringResource(R.string.pgn_copied)
@@ -331,6 +337,9 @@ fun GameScreen(
     // The player bars above and below the board (§7.11); the top bar names the event.
     val whiteName = tag("White").trim().takeIf { it.isNotEmpty() && it != "?" }
     val blackName = tag("Black").trim().takeIf { it.isNotEmpty() && it != "?" }
+    val prepPathAvailable = g?.let { data ->
+        prepStartFromGame(data, current, db, whiteName ?: blackName.orEmpty(), whiteName != null) != null
+    } == true
     val whiteLabel = stringResource(R.string.tag_white)
     val blackLabel = stringResource(R.string.tag_black)
     val resultText = g?.let { resultLine(context, it.result) } ?: ""
@@ -429,6 +438,24 @@ fun GameScreen(
     val reviewPoints = remember(rs) { rs?.points?.withIndex()?.associate { it.value.node.toInt() to it.index } ?: emptyMap() }
     val reviewMarks = remember(rs) { rs?.moves?.associate { it.node.toInt() to it.judgement } ?: emptyMap() }
     val currentMark = if (reviewShown) rs.moves.firstOrNull { it.node.toInt() == current } else null
+
+    // The one visible entry to the report: start it, or bring its panel back and open it.
+    fun openReview() {
+        reviewHidden = false
+        val e = edit
+        if ((newGame || playGame) && e != null && rs == null) {
+            scope.launch {
+                review.openSession("${held.key}/${System.nanoTime()}", e)
+                reviewStart = true
+            }
+            return
+        }
+        when (reviewAction(rs?.hasData == true, rs?.running == true)) {
+            ReviewAction.Report -> reviewReport = true
+            ReviewAction.Wait -> {}
+            ReviewAction.Start -> reviewStart = true
+        }
+    }
 
     fun buzz(edge: Boolean) {
         if (prefs.vibration) view.performHapticFeedback(if (edge) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.CLOCK_TICK)
@@ -783,6 +810,13 @@ fun GameScreen(
     fun forward() {
         if (preview != null) stepPreview(1) else node?.children?.firstOrNull()?.let { go(it.toInt()) }
     }
+    fun start() {
+        preview?.let {
+            preview = it.copy(step = 0)
+            return
+        }
+        go(0)
+    }
     fun end() {
         preview?.let {
             preview = it.copy(step = it.line.steps.size - 1)
@@ -856,24 +890,62 @@ fun GameScreen(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                Row(
-                    Modifier.fillMaxWidth().navigationBarsPadding().height(72.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    EngineButton(
-                        on = engineOn,
-                        needsDownload = !engineReady && !files.builtIn,
-                        loading = netState as? NetState.Loading,
-                        modifier = Modifier.weight(1.2f),
-                        onClick = ::toggleEngine,
-                    )
-                    BarButton(Icons.Rounded.SwapVert, stringResource(R.string.flip), true, Modifier.weight(1f)) { flipped = !flipped }
-                    BarButton(Icons.Rounded.FirstPage, stringResource(R.string.to_start), canBack, Modifier.weight(1f)) {
-                        if (preview != null) preview = null else go(0)
+                BoxWithConstraints(Modifier.fillMaxWidth().navigationBarsPadding().height(72.dp)) {
+                    val compact = maxWidth < 320.dp
+                    val narrow = maxWidth < 360.dp
+                    val engineSlot = if (compact) 52f else if (narrow) 56f else 60f
+                    val reviewSlot = if (compact) 52f else if (narrow) 88f else 96f
+                    val moveSlot = if (compact || narrow) 64f else 78f
+                    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                        EngineButton(
+                            on = engineOn,
+                            needsDownload = !engineReady && !files.builtIn,
+                            loading = netState as? NetState.Loading,
+                            modifier = Modifier.weight(engineSlot),
+                            onClick = ::toggleEngine,
+                        )
+                        BarButton(Icons.Rounded.SwapVert, stringResource(R.string.flip), true, Modifier.weight(48f)) { flipped = !flipped }
+
+                        BarButton(
+                            icon = Icons.Rounded.PlayArrow,
+                            label = stringResource(R.string.move_back),
+                            description = stringResource(R.string.move_back),
+                            enabled = canBack,
+                            modifier = Modifier.weight(moveSlot),
+                            iconSize = 32,
+                            mirrored = true,
+                            onLongClickLabel = stringResource(R.string.to_start),
+                            onLongClick = ::start,
+                            onClick = ::back,
+                        )
+                        BarButton(
+                            icon = Icons.Rounded.PlayArrow,
+                            label = stringResource(R.string.move_forward),
+                            description = stringResource(R.string.move_forward),
+                            enabled = canForward,
+                            modifier = Modifier.weight(moveSlot),
+                            iconSize = 32,
+                            onLongClickLabel = stringResource(R.string.to_end),
+                            onLongClick = ::end,
+                            onClick = ::forward,
+                        )
+                        ReviewButton(
+                            report = rs?.hasData == true,
+                            enabled = reviewEnabled(
+                                hasMoves = hasMoves,
+                                gameOn = gameOn,
+                                sessionGame = newGame || playGame,
+                                loaded = rs != null,
+                                hasData = rs?.hasData == true,
+                                running = rs?.running == true,
+                            ) && !preparingReview,
+                            preparing = preparingReview,
+                            progress = if (rs?.running == true) rs.done.toInt() to rs.total.toInt() else null,
+                            showLabel = !compact,
+                            modifier = Modifier.weight(reviewSlot),
+                            onClick = ::openReview,
+                        )
                     }
-                    BarButton(Icons.Rounded.PlayArrow, stringResource(R.string.move_back), canBack, Modifier.weight(1.5f), 32, repeat = true, mirrored = true) { back() }
-                    BarButton(Icons.Rounded.PlayArrow, stringResource(R.string.move_forward), canForward, Modifier.weight(1.5f), 32, repeat = true) { forward() }
-                    BarButton(Icons.Rounded.LastPage, stringResource(R.string.to_end), canForward, Modifier.weight(1f)) { end() }
                 }
             }
         }
@@ -907,6 +979,7 @@ fun GameScreen(
                         if (f != null && t != null) {
                             add(BoardArrow(f, t, EngineArrow.copy(alpha = if (i == 0) 0.63f else 0.35f), if (i == 0) 1f else 0.7f))
                         }
+
                     }
                 }
             }
@@ -1176,32 +1249,32 @@ fun GameScreen(
                                     undo()
                                 })
                             }
-                            DropdownMenuItem(
-                                text = { Text(stringResource(if (rs?.hasData == true) R.string.review_report_menu else R.string.review_menu)) },
-                                // During the first analysis the panel already shows its progress (§21.1).
-                                enabled = hasMoves && !gameOn && ((newGame || playGame) || (rs != null && (rs.hasData || !rs.running))),
-                                onClick = {
-                                    menu = false
-                                    reviewHidden = false
-                                    val e = edit
-                                    if ((newGame || playGame) && e != null && rs == null) {
-                                        scope.launch {
-                                            review.openSession("${held.key}/${System.nanoTime()}", e)
-                                            reviewStart = true
-                                        }
-                                        return@DropdownMenuItem
-                                    }
-                                    when {
-                                        rs?.hasData == true -> reviewReport = true
-                                        rs?.running == true -> {}
-                                        else -> reviewStart = true
-                                    }
-                                },
-                            )
                             DropdownMenuItem(text = { Text(stringResource(R.string.game_info)) }, enabled = g != null, onClick = {
                                 menu = false
                                 info = true
                             })
+                            if (!newGame && !playGame && (whiteName != null || blackName != null)) {
+                                val reason = when {
+                                    preview != null -> stringResource(R.string.prep_close_engine_line)
+                                    !prepPathAvailable -> stringResource(R.string.prep_null_move_unavailable)
+                                    else -> null
+                                }
+                                DropdownMenuItem(
+                                    text = {
+                                        Column {
+                                            Text(stringResource(R.string.prep_opponent))
+                                            if (reason != null) {
+                                                Text(reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                        }
+                                    },
+                                    enabled = reason == null,
+                                    onClick = {
+                                        menu = false
+                                        prepSheet = true
+                                    },
+                                )
+                            }
                             DropdownMenuItem(text = { Text(stringResource(R.string.copy_pgn)) }, enabled = g != null, onClick = {
                                 menu = false
                                 scope.launch {
@@ -1287,6 +1360,42 @@ fun GameScreen(
                 board(Modifier.fillMaxWidth())
                 bottomBar()
                 side(Modifier.weight(1f))
+            }
+        }
+    }
+    if (prepSheet && g != null) {
+        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { prepSheet = false }) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+                Text(
+                    stringResource(R.string.prep_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                )
+                listOfNotNull(
+                    whiteName?.let { true to it },
+                    blackName?.let { false to it },
+                ).forEach { (white, name) ->
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable {
+                            prepStartFromGame(g, current, db, name, white)?.let {
+                                prepSheet = false
+                                onPrepare(it)
+                            }
+                        }.padding(horizontal = 24.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SideDisc(white)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            PlayerName(name, MaterialTheme.typography.bodyLarge)
+                            Text(
+                                stringResource(if (white) R.string.prep_as_white else R.string.prep_as_black),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -1617,6 +1726,92 @@ private fun EngineButton(on: Boolean, needsDownload: Boolean, loading: NetState.
     }
 }
 
+/// The visible entry to whole-game analysis. The invitation uses the report's «!!»
+/// teal; a finished report drops the fill. Progress and stopping stay in `ReviewPanel`.
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun ReviewButton(
+    report: Boolean,
+    enabled: Boolean,
+    modifier: Modifier,
+    preparing: Boolean = false,
+    progress: Pair<Int, Int>? = null,
+    showLabel: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val label = when {
+        progress != null && !report -> "${progress.first}/${progress.second}"
+        report -> stringResource(R.string.review_report)
+        else -> stringResource(R.string.play_analyse_short)
+    }
+    val description = stringResource(if (report) R.string.review_report_menu else R.string.review_menu)
+    val spokenState = when {
+        preparing -> stringResource(R.string.preparing_engine)
+        progress != null -> stringResource(R.string.review_progress, progress.first, progress.second)
+        else -> null
+    }
+    val action by rememberUpdatedState(onClick)
+    val dark = LocalChessColors.current.dark
+    val accent = nagColor(3, dark) ?: LocalContentColor.current
+    val disabled = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    val filled = enabled && !report && !preparing && progress == null
+    val iconColor = when {
+        !enabled -> disabled
+        filled && dark -> Color(0xFF1B1B1B)
+        filled -> Color.White
+        else -> accent
+    }
+    Column(
+        modifier
+            .fillMaxHeight()
+            .clearAndSetSemantics {
+                contentDescription = description
+                role = Role.Button
+                if (enabled) onClick(description) { action(); true } else disabled()
+                spokenState?.let { stateDescription = it }
+            }
+            .combinedClickable(
+                enabled = enabled,
+                onClickLabel = description,
+                role = Role.Button,
+                hapticFeedbackEnabled = false,
+                onClick = action,
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(if (filled) accent else Color.Transparent),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.QueryStats, null, tint = iconColor)
+            when {
+                progress != null -> CircularProgressIndicator(
+                    progress = { progress.first.toFloat() / progress.second.coerceAtLeast(1) },
+                    modifier = Modifier.size(34.dp),
+                    color = if (enabled) accent else disabled,
+                    strokeWidth = 2.dp,
+                )
+                preparing -> CircularProgressIndicator(
+                    modifier = Modifier.size(34.dp),
+                    color = if (enabled) accent else disabled,
+                    strokeWidth = 2.dp,
+                )
+            }
+        }
+        if (showLabel) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall.merge(Tabular),
+                color = if (enabled) MaterialTheme.colorScheme.onSurface else disabled,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Box(Modifier.padding(top = 2.dp).width(24.dp).height(2.dp))
+    }
+}
+
 /// The row of continuations at a fork (§7.5): the line's own move first and filled.
 @Composable
 private fun Forks(moves: List<MoveNode>, san: (String) -> AnnotatedString, onMove: (Int) -> Unit) {
@@ -1636,57 +1831,50 @@ private fun Forks(moves: List<MoveNode>, san: (String) -> AnnotatedString, onMov
     }
 }
 
-/// A button of the bottom bar. With `repeat`, holding it steps again after 400 ms and
-/// then every 120 ms (§7.4).
+/// A button of the bottom bar. A tap is one action; an optional long press is a separate
+/// action, never an auto-repeat. Long-press is also an accessibility custom action.
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BarButton(
+internal fun BarButton(
     icon: ImageVector,
     label: String,
     enabled: Boolean,
     modifier: Modifier,
     iconSize: Int = 24,
-    repeat: Boolean = false,
     mirrored: Boolean = false,
+    description: String = label,
+    onLongClickLabel: String? = null,
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
-    val action by rememberUpdatedState(onClick)
-    val on by rememberUpdatedState(enabled)
-    val interaction = remember { MutableInteractionSource() }
     val color = if (enabled) LocalContentColor.current else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    val action by rememberUpdatedState(onClick)
+    val longAction by rememberUpdatedState(onLongClick)
     Box(
         modifier
             .fillMaxHeight()
-            .semantics {
-                contentDescription = label
+            .clearAndSetSemantics {
+                contentDescription = description
                 role = Role.Button
-                if (!enabled) disabled()
-                onClick { action(); true }
-            }
-            .indication(interaction, ripple(bounded = false, radius = 32.dp))
-            .pointerInput(repeat) {
-                detectTapGestures(onPress = { at ->
-                    if (!on) return@detectTapGestures
-                    val press = PressInteraction.Press(at)
-                    interaction.emit(press)
-                    action()
-                    coroutineScope {
-                        val job = if (repeat) {
-                            launch {
-                                delay(400)
-                                while (on) {
-                                    action()
-                                    delay(120)
-                                }
-                            }
-                        } else {
-                            null
-                        }
-                        tryAwaitRelease()
-                        job?.cancel()
+                if (enabled) {
+                    onClick(label) { action(); true }
+                    if (onLongClickLabel != null && longAction != null) {
+                        onLongClick(onLongClickLabel) { longAction?.invoke(); true }
+                        customActions = listOf(CustomAccessibilityAction(onLongClickLabel) { longAction?.invoke(); true })
                     }
-                    interaction.emit(PressInteraction.Release(press))
-                })
-            },
+                } else {
+                    disabled()
+                }
+            }
+            .combinedClickable(
+                enabled = enabled,
+                onClickLabel = label,
+                role = Role.Button,
+                onLongClickLabel = onLongClickLabel,
+                onLongClick = onLongClick,
+                hapticFeedbackEnabled = false,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, null, tint = color, modifier = Modifier.size(iconSize.dp).then(if (mirrored) Modifier.scale(-1f, 1f) else Modifier))

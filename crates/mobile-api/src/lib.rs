@@ -15,6 +15,7 @@ use shakmaty::Position;
 mod engine;
 mod online;
 mod play;
+mod prep;
 mod review;
 mod session;
 mod train;
@@ -29,6 +30,10 @@ pub use play::{
     GameEnding, MaiaPlayer, ResignJudge, Rival, RodentBook, RodentFailure, RodentPlayer,
     RodentStyle, computer_game_tags, hopeless_turns, maia_range, move_pause_ms, rival_label,
     rival_name, rodent_book_pack, rodent_range, rodent_styles, rodent_version,
+};
+pub use prep::{
+    PlayerSuggestion, PlayerSuggestions, PrepContinuation, PrepMatch, PrepPhase, PrepResult,
+    PrepSearch, PrepState,
 };
 pub use review::{GameReview, MoveJudgement, ReviewMove, ReviewPoint, ReviewState, SideReview};
 pub use session::{Edited, GameSession, own_create, own_remove, own_save};
@@ -91,9 +96,11 @@ impl From<chess_import::ImportError> for ApiError {
 /// An open database.
 #[derive(uniffi::Object)]
 pub struct Database {
-    db: chess_import::Database,
+    db: Arc<chess_import::Database>,
     format: String,
     notes: Vec<String>,
+    /// At most one opponent-preparation worker per open database.
+    prep: std::sync::Mutex<Option<std::sync::Weak<prep::Shared>>>,
 }
 
 /// One line of the game list.
@@ -182,9 +189,10 @@ fn never() -> AtomicBool {
 
 fn wrap(opened: chess_import::Opened) -> Arc<Database> {
     Arc::new(Database {
-        db: opened.db,
+        db: Arc::new(opened.db),
         format: opened.format.label().to_owned(),
         notes: opened.notes,
+        prep: std::sync::Mutex::new(None),
     })
 }
 

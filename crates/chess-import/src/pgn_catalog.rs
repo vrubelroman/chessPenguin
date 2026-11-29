@@ -225,8 +225,8 @@ impl Catalog {
         let white: Vec<u32> = ids.iter().step_by(2).copied().collect();
         let black: Vec<u32> = ids.iter().skip(1).step_by(2).copied().collect();
         let mut players = Names::new(names);
-        for &id in &ids {
-            players.count(id);
+        for sides in ids.as_chunks::<2>().0 {
+            players.count_player_game(sides[0], sides[1]);
         }
         let (event_names, event) = intern(entries.iter().map(event_name));
         let mut events = Names::new(event_names);
@@ -309,6 +309,55 @@ impl Catalog {
 
     pub fn suggest_players(&self, query: &str, limit: usize) -> (Vec<Suggestion>, usize) {
         self.players.suggest(query, limit)
+    }
+
+    /// A page of player names; an empty query lists every named player.
+    pub fn suggest_players_page(
+        &self,
+        query: &str,
+        start: usize,
+        limit: usize,
+    ) -> (Vec<Suggestion>, usize) {
+        self.players.suggest_page(query, start, limit, true)
+    }
+
+    /// Total, white and black games of a player (a self-game counts once in total).
+    pub fn player_counts(&self, id: u32) -> (u32, u32, u32) {
+        self.players.player_counts(id)
+    }
+
+    /// Games of exactly player `id` on one side, in record order. Ids come from
+    /// [`Catalog::suggest_players_page`] and represent normalized distinct names;
+    /// a self-game is returned once for either selected side.
+    pub fn player_games(
+        &self,
+        id: u32,
+        side: Side,
+        scanned: &AtomicUsize,
+        cancel: &AtomicBool,
+    ) -> Option<Vec<u32>> {
+        if self.player_name(id).is_empty() || !matches!(side, Side::White | Side::Black) {
+            return Some(Vec::new());
+        }
+        let mut games = Vec::new();
+        for i in 0..self.white.len() {
+            if i % 4096 == 0 {
+                if cancel.load(Ordering::Relaxed) {
+                    return None;
+                }
+                scanned.store(i, Ordering::Relaxed);
+            }
+            let player = match side {
+                Side::White => self.white[i],
+                Side::Black => self.black[i],
+                Side::Any => continue,
+            };
+            if !self.text[i] && player == id {
+                games.push(i as u32);
+            }
+        }
+        scanned.store(self.white.len(), Ordering::Relaxed);
+        (!cancel.load(Ordering::Relaxed)).then_some(games)
     }
 
     pub fn suggest_events(&self, query: &str, limit: usize) -> (Vec<Suggestion>, usize) {

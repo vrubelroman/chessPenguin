@@ -37,6 +37,8 @@
     <string name="to_start">Ao início</string>
     <string name="move_back">Voltar um lance</string>
     <string name="move_forward">Avançar um lance</string>
+    <string name="move_back_hint">Lance anterior. Mantenha premido para ir ao início</string>
+    <string name="move_forward_hint">Lance seguinte. Mantenha premido para ir ao fim da linha</string>
     <string name="to_end">Ao fim da linha</string>
     <string name="next_moves">Próximo:</string>
     <string name="board_description">Tabuleiro, posição após %1$s</string>
@@ -677,4 +679,56 @@
     <string name="strength_range">%1$s, de %2$s a %3$s</string>
     <string name="strength">Força</string>
     <string name="books_delete_cd">Excluir os livros de aberturas</string>
+
+    <!-- Preparação contra o adversário (tarefa 48). -->
+    <string name="players">Jogadores</string>
+    <string name="player_name_hint">Nome do jogador</string>
+    <string name="players_read_failed">Não foi possível ler os jogadores</string>
+    <string name="reading_players">A ler jogadores…</string>
+    <string name="no_named_players">Não há jogadores identificados nesta base</string>
+    <string name="player_not_found">Jogador não encontrado</string>
+    <string name="to_games">Voltar às partidas</string>
+    <string name="reset_search">Limpar pesquisa</string>
+    <string name="prepare_action">Preparar</string>
+    <string name="prep_choose_color">Escolha uma cor</string>
+    <string name="prep_against_player">Preparar contra %1$s</string>
+    <string name="prep_against_white">Contra as brancas</string>
+    <string name="prep_against_black">Contra as pretas</string>
+    <string name="prep_opponent">Preparar contra o adversário…</string>
+    <string name="prep_title">Preparação contra o adversário</string>
+    <string name="prep_close_engine_line">Feche primeiro a linha do motor</string>
+    <!--suppress TypographyDashes: literal PGN null move -->
+    <string name="prep_null_move_unavailable">A pesquisa depois de um -- didático não está disponível</string>
+    <string name="prep_as_white">Brancas</string>
+    <string name="prep_as_black">Pretas</string>
+    <string name="prep_move_failed">Não foi possível jogar este lance</string>
+    <string name="prep_play_continuation">Jogar %1$s, %2$s, %3$s por cento</string>
+    <string name="prep_board_start">Tabuleiro, posição inicial. %1$s em baixo.</string>
+    <string name="prep_board_after">Tabuleiro, posição depois de %1$s. %2$s em baixo.</string>
+    <string name="turn_white">Jogam as brancas</string>
+    <string name="turn_black">Jogam as pretas</string>
+    <string name="prep_opponent_plays">O adversário joga</string>
+    <string name="prep_opponents_play">Os seus adversários jogam</string>
+    <string name="prep_after">depois de %1$s</string>
+    <string name="prep_beginning">início</string>
+    <string name="prep_context_description">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="prep_failed">Não foi possível calcular as continuações</string>
+    <string name="prep_no_memory">Memória insuficiente para pesquisar nesta base</string>
+    <string name="prep_calculating">A calcular continuações…</string>
+    <string name="prep_position_absent">Esta posição não ocorre nas partidas de %1$s</string>
+    <string name="prep_position_absent_hint">Pode continuar no tabuleiro ou retroceder</string>
+    <string name="prep_all_ended">Todas as partidas terminaram aqui</string>
+    <string name="prep_ended_here">Terminaram aqui: %1$s</string>
+    <string name="prep_no_normal">Sem continuação normal: %1$s</string>
+    <string name="to_game">Voltar à partida</string>
+    <string name="to_players">Voltar aos jogadores</string>
+    <string name="prep_choose_move">Escolha um lance</string>
+    <plurals name="prep_wins"><item quantity="one">%1$s vitória</item><item quantity="many">%1$s vitórias</item><item quantity="other">%1$s vitórias</item></plurals>
+    <plurals name="prep_draws"><item quantity="one">%1$s empate</item><item quantity="many">%1$s empates</item><item quantity="other">%1$s empates</item></plurals>
+    <plurals name="prep_losses"><item quantity="one">%1$s derrota</item><item quantity="many">%1$s derrotas</item><item quantity="other">%1$s derrotas</item></plurals>
+    <string name="prep_unknown_accessibility">Resultados desconhecidos: %1$d; excluídos das percentagens.</string>
+    <string name="prep_continuation_description">%1$s. %2$d de %3$s, %4$s por cento. Resultados de %5$s: %6$s, %7$s, %8$s; %9$s, %10$s e %11$s por cento. %12$s Jogar.</string>
+    <string name="prep_play">Jogar</string>
+    <string name="prep_unknown_short">mais %1$s</string>
+    <string name="prep_wdl_counts">+%1$s =%2$s −%3$s · W/D/L %4$s/%5$s/%6$s %%</string>
 </resources>

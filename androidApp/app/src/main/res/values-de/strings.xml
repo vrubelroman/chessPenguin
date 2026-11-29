@@ -36,6 +36,8 @@
     <string name="to_start">Zum Anfang</string>
     <string name="move_back">Zug zurück</string>
     <string name="move_forward">Zug vor</string>
+    <string name="move_back_hint">Vorheriger Zug. Gedrückt halten: zum Anfang</string>
+    <string name="move_forward_hint">Nächster Zug. Gedrückt halten: zum Ende der Variante</string>
     <string name="to_end">Zum Ende der Variante</string>
     <string name="next_moves">Weiter:</string>
     <string name="board_description">Brett, Stellung nach %1$s</string>
@@ -667,4 +669,56 @@
     <string name="strength_range">%1$s, von %2$s bis %3$s</string>
     <string name="strength">Spielstärke</string>
     <string name="books_delete_cd">Eröffnungsbücher löschen</string>
+
+    <!-- Vorbereitung auf den Gegner (Aufgabe 48). -->
+    <string name="players">Spieler</string>
+    <string name="player_name_hint">Spielername</string>
+    <string name="players_read_failed">Spieler konnten nicht gelesen werden</string>
+    <string name="reading_players">Spieler werden gelesen…</string>
+    <string name="no_named_players">Diese Datenbank enthält keine benannten Spieler</string>
+    <string name="player_not_found">Spieler nicht gefunden</string>
+    <string name="to_games">Zu den Partien</string>
+    <string name="reset_search">Suche zurücksetzen</string>
+    <string name="prepare_action">Vorbereiten</string>
+    <string name="prep_choose_color">Farbe wählen</string>
+    <string name="prep_against_player">Vorbereiten gegen %1$s</string>
+    <string name="prep_against_white">Gegen Weiß</string>
+    <string name="prep_against_black">Gegen Schwarz</string>
+    <string name="prep_opponent">Auf Gegner vorbereiten…</string>
+    <string name="prep_title">Vorbereitung auf den Gegner</string>
+    <string name="prep_close_engine_line">Schließen Sie zuerst die Engine-Variante</string>
+    <!--suppress TypographyDashes: literal PGN null move -->
+    <string name="prep_null_move_unavailable">Suche nach einem Lehrzug -- ist nicht verfügbar</string>
+    <string name="prep_as_white">Weiß</string>
+    <string name="prep_as_black">Schwarz</string>
+    <string name="prep_move_failed">Dieser Zug konnte nicht ausgeführt werden</string>
+    <string name="prep_play_continuation">%1$s spielen, %2$s, %3$s Prozent</string>
+    <string name="prep_board_start">Brett, Ausgangsstellung. %1$s unten.</string>
+    <string name="prep_board_after">Brett, Stellung nach %1$s. %2$s unten.</string>
+    <string name="turn_white">Weiß am Zug</string>
+    <string name="turn_black">Schwarz am Zug</string>
+    <string name="prep_opponent_plays">Gegner spielt</string>
+    <string name="prep_opponents_play">Seine Gegner spielen</string>
+    <string name="prep_after">nach %1$s</string>
+    <string name="prep_beginning">Anfang</string>
+    <string name="prep_context_description">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="prep_failed">Fortsetzungen konnten nicht berechnet werden</string>
+    <string name="prep_no_memory">Nicht genügend Speicher für die Suche in dieser Datenbank</string>
+    <string name="prep_calculating">Fortsetzungen werden berechnet…</string>
+    <string name="prep_position_absent">Diese Stellung kommt in Partien von %1$s nicht vor</string>
+    <string name="prep_position_absent_hint">Sie können auf dem Brett fortsetzen oder zurückgehen</string>
+    <string name="prep_all_ended">Alle Partien endeten hier</string>
+    <string name="prep_ended_here">Hier beendet: %1$s</string>
+    <string name="prep_no_normal">Keine normale Fortsetzung: %1$s</string>
+    <string name="to_game">Zur Partie</string>
+    <string name="to_players">Zu den Spielern</string>
+    <string name="prep_choose_move">Zug auswählen</string>
+    <plurals name="prep_wins"><item quantity="one">%1$s Sieg</item><item quantity="other">%1$s Siege</item></plurals>
+    <plurals name="prep_draws"><item quantity="one">%1$s Remis</item><item quantity="other">%1$s Remis</item></plurals>
+    <plurals name="prep_losses"><item quantity="one">%1$s Niederlage</item><item quantity="other">%1$s Niederlagen</item></plurals>
+    <string name="prep_unknown_accessibility">Unbekannte Ergebnisse: %1$d; nicht in den Prozentwerten enthalten.</string>
+    <string name="prep_continuation_description">%1$s. %2$d von %3$s, %4$s Prozent. Ergebnisse für %5$s: %6$s, %7$s, %8$s; %9$s, %10$s und %11$s Prozent. %12$s Spielen.</string>
+    <string name="prep_play">Spielen</string>
+    <string name="prep_unknown_short">weitere %1$s</string>
+    <string name="prep_wdl_counts">+%1$s =%2$s −%3$s · W/D/L %4$s/%5$s/%6$s %%</string>
 </resources>

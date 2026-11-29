@@ -4,6 +4,17 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [2.5.2] — 2026-11-30
+
+- Android: the «Analyse game» button is in the bottom bar next to the engine button and has the
+  brilliant-move colour. Tap the previous/next arrows to go one move, or hold them to jump to the
+  start/end of the line.
+- Android: simple opponent preparation. Pick an exact player name from a database or an open game,
+  choose their colour, and study from your own side of the board. Continuations are shown by arrows
+  and a frequency-sorted list with game counts and the selected player's wins/draws/losses; play a move
+  on the board, from the list or with an arrow. Statistics use exact names, transpositions and main
+  lines only, without engine analysis or changing the source games.
+
 ## [2.5.1] — 2026-11-28
 
 - Desktop: select 1–100 games in a database and use «Find great moves» to analyse just those games.
