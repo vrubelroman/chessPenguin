@@ -678,4 +678,56 @@
     <string name="strength_range">%1$s, de %2$s à %3$s</string>
     <string name="strength">Force</string>
     <string name="books_delete_cd">Supprimer les livres d’ouvertures</string>
+
+    <!-- Préparation contre l’adversaire (tâche 48). -->
+    <string name="players">Joueurs</string>
+    <string name="player_name_hint">Nom du joueur</string>
+    <string name="players_read_failed">Impossible de lire les joueurs</string>
+    <string name="reading_players">Lecture des joueurs…</string>
+    <string name="no_named_players">Cette base ne contient aucun joueur nommé</string>
+    <string name="player_not_found">Joueur introuvable</string>
+    <string name="to_games">Retour aux parties</string>
+    <string name="reset_search">Effacer la recherche</string>
+    <string name="prepare_action">Préparer</string>
+    <string name="prep_choose_color">Choisissez la couleur</string>
+    <string name="prep_against_player">Préparer contre %1$s</string>
+    <string name="prep_against_white">Contre les Blancs</string>
+    <string name="prep_against_black">Contre les Noirs</string>
+    <string name="prep_opponent">Préparer contre l’adversaire…</string>
+    <string name="prep_title">Préparation contre l’adversaire</string>
+    <string name="prep_close_engine_line">Fermez d’abord la ligne du moteur</string>
+    <!--suppress TypographyDashes: literal PGN null move -->
+    <string name="prep_null_move_unavailable">La recherche après un -- pédagogique est indisponible</string>
+    <string name="prep_as_white">Blancs</string>
+    <string name="prep_as_black">Noirs</string>
+    <string name="prep_move_failed">Impossible de jouer ce coup</string>
+    <string name="prep_play_continuation">Jouer %1$s, %2$s, %3$s pour cent</string>
+    <string name="prep_board_start">Échiquier, position initiale. %1$s en bas.</string>
+    <string name="prep_board_after">Échiquier, position après %1$s. %2$s en bas.</string>
+    <string name="turn_white">Trait aux blancs</string>
+    <string name="turn_black">Trait aux noirs</string>
+    <string name="prep_opponent_plays">L’adversaire joue</string>
+    <string name="prep_opponents_play">Ses adversaires jouent</string>
+    <string name="prep_after">après %1$s</string>
+    <string name="prep_beginning">début</string>
+    <string name="prep_context_description">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="prep_failed">Impossible de calculer les continuations</string>
+    <string name="prep_no_memory">Mémoire insuffisante pour rechercher dans cette base</string>
+    <string name="prep_calculating">Calcul des continuations…</string>
+    <string name="prep_position_absent">Cette position n’apparaît pas dans les parties de %1$s</string>
+    <string name="prep_position_absent_hint">Vous pouvez continuer sur l’échiquier ou revenir en arrière</string>
+    <string name="prep_all_ended">Toutes les parties se terminent ici</string>
+    <string name="prep_ended_here">Terminées ici : %1$s</string>
+    <string name="prep_no_normal">Aucune continuation normale : %1$s</string>
+    <string name="to_game">Retour à la partie</string>
+    <string name="to_players">Retour aux joueurs</string>
+    <string name="prep_choose_move">Choisir un coup</string>
+    <plurals name="prep_wins"><item quantity="one">%1$s victoire</item><item quantity="many">%1$s victoires</item><item quantity="other">%1$s victoires</item></plurals>
+    <plurals name="prep_draws"><item quantity="one">%1$s nulle</item><item quantity="many">%1$s nulles</item><item quantity="other">%1$s nulles</item></plurals>
+    <plurals name="prep_losses"><item quantity="one">%1$s défaite</item><item quantity="many">%1$s défaites</item><item quantity="other">%1$s défaites</item></plurals>
+    <string name="prep_unknown_accessibility">Résultats inconnus : %1$d ; exclus des pourcentages.</string>
+    <string name="prep_continuation_description">%1$s. %2$d sur %3$s, %4$s pour cent. Résultats de %5$s : %6$s, %7$s, %8$s ; %9$s, %10$s et %11$s pour cent. %12$s Jouer.</string>
+    <string name="prep_play">Jouer</string>
+    <string name="prep_unknown_short">plus %1$s</string>
+    <string name="prep_wdl_counts">+%1$s =%2$s −%3$s · W/D/L %4$s/%5$s/%6$s %%</string>
 </resources>

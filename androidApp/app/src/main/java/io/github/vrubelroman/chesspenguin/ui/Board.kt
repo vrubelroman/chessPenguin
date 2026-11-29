@@ -36,7 +36,9 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -153,6 +155,15 @@ class BoardInput(
 /// An arrow on the board: a comment's `[%cal]` or the engine's best move.
 data class BoardArrow(val from: String, val to: String, val color: Color, val weight: Float = 1f)
 
+/// A continuation attached to an arrow. Several UCI moves may share one direction
+/// (promotions); in that case the callback receives all of them for an explicit choice.
+data class BoardArrowMove(
+    val uci: String,
+    val from: String,
+    val to: String,
+    val actionLabel: String,
+)
+
 /// A marked square of a comment (`[%csl]`), drawn as a ring.
 data class BoardMark(val square: String, val color: Color)
 
@@ -172,6 +183,56 @@ fun markColor(letter: String): Color = when (letter) {
 /// The engine's arrows are blue, as on the desktop.
 val EngineArrow = Color(0, 48, 136, 160)
 
+internal fun boardCell(index: Int, square: Float, flipped: Boolean): Offset {
+    val row = index / 8
+    val col = index % 8
+    val (r, c) = if (flipped) (7 - row) to (7 - col) else row to col
+    return Offset(c * square, r * square)
+}
+
+private data class ArrowGeometry(val start: Offset, val base: Offset, val tip: Offset)
+
+private fun arrowGeometry(from: Offset, to: Offset, square: Float, weight: Float): ArrowGeometry? {
+    val delta = to - from
+    val length = delta.getDistance()
+    if (length < 1f) return null
+    val direction = delta / length
+    val headLength = square * 0.42f * kotlin.math.sqrt(weight)
+    val tip = to - direction * (square * 0.12f)
+    return ArrowGeometry(from + direction * (square * 0.2f), tip - direction * headLength, tip)
+}
+
+private fun distanceToSegment(point: Offset, start: Offset, end: Offset): Float {
+    val segment = end - start
+    val length2 = segment.x * segment.x + segment.y * segment.y
+    if (length2 < 1f) return (point - start).getDistance()
+    val t = (((point - start).x * segment.x + (point - start).y * segment.y) / length2).coerceIn(0f, 1f)
+    return (point - (start + segment * t)).getDistance()
+}
+
+/// Hit testing uses the same square transform and arrow endpoints as drawing. The head
+/// has at least a 48 dp target; shaft corridors stay narrower so neighbours do not all
+/// become one arbitrary shortcut.
+internal fun arrowHits(
+    point: Offset,
+    square: Float,
+    flipped: Boolean,
+    moves: List<BoardArrowMove>,
+    headRadius: Float,
+): List<BoardArrowMove> {
+    if (square <= 0f || point.x < 0 || point.y < 0 || point.x > square * 8 || point.y > square * 8) return emptyList()
+    val corridor = maxOf(square * 0.16f, headRadius * 0.5f)
+    return moves.filter { move ->
+        val from = squareIndex(move.from) ?: return@filter false
+        val to = squareIndex(move.to) ?: return@filter false
+        val center = Offset(square / 2, square / 2)
+        val geometry = arrowGeometry(boardCell(from, square, flipped) + center, boardCell(to, square, flipped) + center, square, 1f) ?: return@filter false
+        (point - geometry.tip).getDistance() <= headRadius ||
+            distanceToSegment(point, geometry.start, geometry.base) <= corridor ||
+            distanceToSegment(point, geometry.base, geometry.tip) <= corridor
+    }
+}
+
 /// The board: full width, the chosen board and pieces, the last move lit, the
 /// coordinates inside the edge squares (as on Lichess). With `input` a move is made by
 /// tapping a piece and then a square, or by dragging it (android-play.md §29.2–29.3);
@@ -188,6 +249,8 @@ fun Board(
     description: String,
     modifier: Modifier = Modifier,
     arrows: List<BoardArrow> = emptyList(),
+    arrowMoves: List<BoardArrowMove> = emptyList(),
+    onArrowMoves: (List<String>) -> Unit = {},
     marks: List<BoardMark> = emptyList(),
     check: Boolean = false,
     animated: Boolean = true,
@@ -232,6 +295,8 @@ fun Board(
     var dragAt by remember(fen) { mutableStateOf<Offset?>(null) }
     val slop = LocalViewConfiguration.current.touchSlop
     val currentInput = androidx.compose.runtime.rememberUpdatedState(input)
+    val currentArrowMoves = androidx.compose.runtime.rememberUpdatedState(arrowMoves)
+    val currentArrowAction = androidx.compose.runtime.rememberUpdatedState(onArrowMoves)
     val lift = with(density) { 22.dp.toPx() }
     fun indexAt(p: Offset, sq: Float): Int? {
         val col = (p.x / sq).toInt()
@@ -248,7 +313,8 @@ fun Board(
             val startName = squareName(start)
             val movable = inp.targets(startName).isNotEmpty()
             val was = selected
-            // A tap on a target of the piece chosen makes the move.
+            // A tap on a target of the piece chosen makes the move. An already chosen
+            // piece always has priority over continuation arrows.
             if (was != null && start != was) {
                 inp.move(squareName(was), startName)?.let { m ->
                     selected = null
@@ -257,6 +323,7 @@ fun Board(
                 }
             }
             if (movable) selected = start
+            val shortcutCandidate = was == null && !movable
             var dragging = false
             while (true) {
                 val e = awaitPointerEvent()
@@ -271,17 +338,29 @@ fun Board(
                             inp.onMove(m)
                         }
                         // A drop elsewhere: the piece goes back, still chosen.
-                    } else if (!movable || start == was) {
-                        // A tap on the same piece, an empty square or the other side's
-                        // piece: nothing chosen any more.
-                        selected = null
+                    } else {
+                        if (!movable || start == was) {
+                            // A tap on the same piece, an empty square or the other side's
+                            // piece: nothing chosen any more.
+                            selected = null
+                        }
+                        if (shortcutCandidate) {
+                            val hits = arrowHits(
+                                c.position,
+                                sq,
+                                flipped,
+                                currentArrowMoves.value,
+                                with(density) { 24.dp.toPx() },
+                            )
+                            if (hits.isNotEmpty()) currentArrowAction.value(hits.map { it.uci }.distinct())
+                        }
                     }
                     c.consume()
                     break
                 }
-                if (movable && !dragging && (c.position - down.position).getDistance() > slop) dragging = true
+                if (!dragging && (c.position - down.position).getDistance() > slop) dragging = true
                 if (dragging) {
-                    dragAt = c.position
+                    if (movable) dragAt = c.position
                     c.consume()
                 }
             }
@@ -292,16 +371,21 @@ fun Board(
             .aspectRatio(1f)
             .onSizeChanged { side = it.width }
             .then(touch)
-            .semantics { contentDescription = description },
+            .semantics {
+                contentDescription = description
+                if (arrowMoves.isNotEmpty()) {
+                    customActions = arrowMoves.map { move ->
+                        CustomAccessibilityAction(move.actionLabel) {
+                            onArrowMoves(listOf(move.uci))
+                            true
+                        }
+                    }
+                }
+            },
     ) {
         val sq = size.width / 8f
         val px = sq.toInt()
-        fun cell(i: Int): Offset {
-            val row = i / 8
-            val col = i % 8
-            val (r, c) = if (flipped) (7 - row) to (7 - col) else row to col
-            return Offset(c * sq, r * sq)
-        }
+        fun cell(i: Int): Offset = boardCell(i, sq, flipped)
         val image = texture
         if (image != null) {
             // The squares of the image are the same seen from either side: it is not turned.
@@ -430,22 +514,17 @@ fun Board(
 /// An arrow as on the desktop (board.rs `draw_arrow`): a shaft and a head that stops
 /// short of the square's center.
 private fun DrawScope.drawArrow(from: Offset, to: Offset, sq: Float, a: BoardArrow) {
+    val geometry = arrowGeometry(from, to, sq, a.weight) ?: return
     val d = to - from
-    val len = d.getDistance()
-    if (len < 1f) return
-    val dir = d / len
+    val dir = d / d.getDistance()
     val width = sq * 0.16f * a.weight
-    val headLen = sq * 0.42f * kotlin.math.sqrt(a.weight)
     val headW = sq * 0.38f * kotlin.math.sqrt(a.weight)
-    val tip = to - dir * (sq * 0.12f)
-    val base = tip - dir * headLen
-    val start = from + dir * (sq * 0.2f)
     val normal = Offset(-dir.y, dir.x)
-    drawLine(a.color, start, base, strokeWidth = width)
+    drawLine(a.color, geometry.start, geometry.base, strokeWidth = width)
     val head = Path().apply {
-        moveTo(tip.x, tip.y)
-        lineTo(base.x + normal.x * headW, base.y + normal.y * headW)
-        lineTo(base.x - normal.x * headW, base.y - normal.y * headW)
+        moveTo(geometry.tip.x, geometry.tip.y)
+        lineTo(geometry.base.x + normal.x * headW, geometry.base.y + normal.y * headW)
+        lineTo(geometry.base.x - normal.x * headW, geometry.base.y - normal.y * headW)
         close()
     }
     drawPath(head, a.color)

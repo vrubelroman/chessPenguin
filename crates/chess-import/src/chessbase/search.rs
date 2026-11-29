@@ -32,11 +32,18 @@ pub(super) const CBB_RECORD: usize = 52;
 /// booster is left out (it would read its whole file to rule out almost nothing).
 const SAMPLE: usize = 4096;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SearchMode {
+    Explorer,
+    PlayedLine,
+}
+
 /// Games among `candidates` (record indices in ascending order; `None`: all records)
 /// whose main line reaches the position. `scanned` counts the candidates looked at.
 /// `None` when cancelled.
-pub fn search(
+fn search_inner(
     base: &Base,
+    mode: SearchMode,
     candidates: Option<&[u32]>,
     query: &PositionQuery,
     scanned: &AtomicUsize,
@@ -44,11 +51,12 @@ pub fn search(
 ) -> Option<PositionOutcome> {
     // A position of the opening: the index knows its games, except those from a
     // set-up position, which the pass looks at.
-    if let Some(index) = base.openings()
+    if mode == SearchMode::Explorer
+        && let Some(index) = base.openings()
         && index.answers(query, candidates)
     {
         let others = index.set_up_games(candidates);
-        let mut out = collect(base, Some(&others), query, scanned, cancel)?;
+        let mut out = collect(base, Some(&others), query, scanned, cancel, false)?;
         if cancel.load(Ordering::Relaxed) {
             return None;
         }
@@ -57,7 +65,51 @@ pub fn search(
         scanned.fetch_add(total.saturating_sub(others.len()), Ordering::Relaxed);
         return Some(out.finish(&query.position));
     }
-    collect(base, candidates, query, scanned, cancel).map(|c| c.finish(&query.position))
+    collect(
+        base,
+        candidates,
+        query,
+        scanned,
+        cancel,
+        mode == SearchMode::PlayedLine,
+    )
+    .map(|c| c.finish(&query.position))
+}
+
+/// The position explorer: it may use the opening index.
+pub fn search(
+    base: &Base,
+    candidates: Option<&[u32]>,
+    query: &PositionQuery,
+    scanned: &AtomicUsize,
+    cancel: &AtomicBool,
+) -> Option<PositionOutcome> {
+    search_inner(
+        base,
+        SearchMode::Explorer,
+        candidates,
+        query,
+        scanned,
+        cancel,
+    )
+}
+
+/// The played-line preparation: never take the bounded opening index shortcut.
+pub fn search_first(
+    base: &Base,
+    candidates: Option<&[u32]>,
+    query: &PositionQuery,
+    scanned: &AtomicUsize,
+    cancel: &AtomicBool,
+) -> Option<PositionOutcome> {
+    search_inner(
+        base,
+        SearchMode::PlayedLine,
+        candidates,
+        query,
+        scanned,
+        cancel,
+    )
 }
 
 /// The pass of [`search`]: the matches in record order and the statistics, not yet
@@ -68,12 +120,13 @@ fn collect(
     query: &PositionQuery,
     scanned: &AtomicUsize,
     cancel: &AtomicBool,
+    played_line: bool,
 ) -> Option<Collector> {
     let total = candidates.map_or(base.records(), <[u32]>::len);
     if total == 0 {
         return Some(Collector::default());
     }
-    let target = Target::new(query);
+    let target = Target::new(query, played_line);
     let cbb = base
         .cbb_path()
         .filter(|p| booster_helps(p, &target.signature));
@@ -156,10 +209,11 @@ struct Target {
     line: Option<Vec<UciMove>>,
     start: Chess,
     signature: Signature,
+    played_line: bool,
 }
 
 impl Target {
-    fn new(query: &PositionQuery) -> Target {
+    fn new(query: &PositionQuery, played_line: bool) -> Target {
         let b = query.position.board();
         let side = |c: Color| b.by_color(c);
         let pawns = |c: Color| side(c) & b.pawns();
@@ -175,6 +229,7 @@ impl Target {
             line: query.line.as_ref().map(|l| l.iter().map(uci).collect()),
             start: Chess::default(),
             signature: Signature::new(b),
+            played_line,
         }
     }
 
@@ -194,8 +249,15 @@ impl Target {
     fn find(&self, cbg: &[u8], offset: u32, fast: bool) -> Result<Option<Hit>, WalkError> {
         let mut ply = 0u32;
         let mut in_order = self.line.is_some();
+        let mut after_null = false;
         let mut hit = None;
         moves::main_line(cbg, offset, fast, |pos, step| {
+            if self.played_line && after_null {
+                return false;
+            }
+            if self.played_line && matches!(step, Step::Null) {
+                after_null = true;
+            }
             if ply == 0 && in_order && !same_position(pos, &self.start) {
                 in_order = false;
             }
@@ -716,6 +778,31 @@ mod tests {
                 assert_eq!(continuations as usize + nulls, want.len());
                 let ended = want.iter().filter(|w| w.2.is_none()).count();
                 assert_eq!(out.ended.games as usize, ended);
+                let first = search_first(
+                    &base,
+                    candidates,
+                    &query,
+                    &AtomicUsize::new(0),
+                    &AtomicBool::new(false),
+                )
+                .expect("played-line search");
+                let actual: Vec<(u32, u32, Option<UciMove>)> = first
+                    .matches
+                    .iter()
+                    .map(|m| (m.index, m.ply, m.next))
+                    .collect();
+                let expected: Vec<(u32, u32, Option<UciMove>)> = want
+                    .iter()
+                    .filter(|(index, ply, _)| {
+                        !lines[*index as usize].as_ref().is_some_and(|line| {
+                            line[..*ply as usize]
+                                .iter()
+                                .any(|(_, next)| *next == Some(UciMove::Null))
+                        })
+                    })
+                    .cloned()
+                    .collect();
+                assert_eq!(actual, expected, "{name}: played-line first occurrence");
             }
         }
     }

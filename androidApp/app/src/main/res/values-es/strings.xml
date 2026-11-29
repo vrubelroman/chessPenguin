@@ -678,4 +678,56 @@
     <string name="strength_range">%1$s, de %2$s a %3$s</string>
     <string name="strength">Fuerza</string>
     <string name="books_delete_cd">Eliminar los libros de aperturas</string>
+
+    <!-- Preparación contra el rival (tarea 48). -->
+    <string name="players">Jugadores</string>
+    <string name="player_name_hint">Nombre del jugador</string>
+    <string name="players_read_failed">No se pudieron leer los jugadores</string>
+    <string name="reading_players">Leyendo jugadores…</string>
+    <string name="no_named_players">No hay jugadores con nombre en esta base</string>
+    <string name="player_not_found">Jugador no encontrado</string>
+    <string name="to_games">Volver a las partidas</string>
+    <string name="reset_search">Borrar búsqueda</string>
+    <string name="prepare_action">Preparar</string>
+    <string name="prep_choose_color">Elige un color</string>
+    <string name="prep_against_player">Prepararse contra %1$s</string>
+    <string name="prep_against_white">Contra las blancas</string>
+    <string name="prep_against_black">Contra las negras</string>
+    <string name="prep_opponent">Prepararse contra el rival…</string>
+    <string name="prep_title">Preparación contra el rival</string>
+    <string name="prep_close_engine_line">Cierra primero la línea del motor</string>
+    <!--suppress TypographyDashes: literal PGN null move -->
+    <string name="prep_null_move_unavailable">La búsqueda después de un -- didáctico no está disponible</string>
+    <string name="prep_as_white">Blancas</string>
+    <string name="prep_as_black">Negras</string>
+    <string name="prep_move_failed">No se pudo jugar este movimiento</string>
+    <string name="prep_play_continuation">Jugar %1$s, %2$s, %3$s por ciento</string>
+    <string name="prep_board_start">Tablero, posición inicial. %1$s abajo.</string>
+    <string name="prep_board_after">Tablero, posición después de %1$s. %2$s abajo.</string>
+    <string name="turn_white">Juegan las blancas</string>
+    <string name="turn_black">Juegan las negras</string>
+    <string name="prep_opponent_plays">Juega el rival</string>
+    <string name="prep_opponents_play">Juegan sus rivales</string>
+    <string name="prep_after">después de %1$s</string>
+    <string name="prep_beginning">inicio</string>
+    <string name="prep_context_description">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="prep_failed">No se pudieron calcular las continuaciones</string>
+    <string name="prep_no_memory">No hay memoria suficiente para buscar en esta base</string>
+    <string name="prep_calculating">Calculando continuaciones…</string>
+    <string name="prep_position_absent">Esta posición no aparece en las partidas de %1$s</string>
+    <string name="prep_position_absent_hint">Puedes continuar en el tablero o retroceder</string>
+    <string name="prep_all_ended">Todas las partidas terminaron aquí</string>
+    <string name="prep_ended_here">Terminaron aquí: %1$s</string>
+    <string name="prep_no_normal">Sin continuación normal: %1$s</string>
+    <string name="to_game">Volver a la partida</string>
+    <string name="to_players">Volver a los jugadores</string>
+    <string name="prep_choose_move">Elige un movimiento</string>
+    <plurals name="prep_wins"><item quantity="one">%1$s victoria</item><item quantity="many">%1$s victorias</item><item quantity="other">%1$s victorias</item></plurals>
+    <plurals name="prep_draws"><item quantity="one">%1$s tabla</item><item quantity="many">%1$s tablas</item><item quantity="other">%1$s tablas</item></plurals>
+    <plurals name="prep_losses"><item quantity="one">%1$s derrota</item><item quantity="many">%1$s derrotas</item><item quantity="other">%1$s derrotas</item></plurals>
+    <string name="prep_unknown_accessibility">Resultados desconocidos: %1$d; excluidos de los porcentajes.</string>
+    <string name="prep_continuation_description">%1$s. %2$d de %3$s, %4$s por ciento. Resultados de %5$s: %6$s, %7$s, %8$s; %9$s, %10$s y %11$s por ciento. %12$s Jugar.</string>
+    <string name="prep_play">Jugar</string>
+    <string name="prep_unknown_short">%1$s más</string>
+    <string name="prep_wdl_counts">+%1$s =%2$s −%3$s · W/D/L %4$s/%5$s/%6$s %%</string>
 </resources>

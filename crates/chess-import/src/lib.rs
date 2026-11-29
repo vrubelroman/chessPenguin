@@ -309,6 +309,25 @@ impl Database {
         }
     }
 
+    /// Search the main line, counting each played game once at its first occurrence.
+    pub fn search_position_first(
+        &self,
+        candidates: Option<&[u32]>,
+        query: &position::PositionQuery,
+        progress: &AtomicUsize,
+        cancel: &AtomicBool,
+    ) -> Option<position::PositionOutcome> {
+        match self {
+            Database::Pgn(db) => {
+                let table = db.positions(progress, cancel)?;
+                table.search_first(&db.db, candidates, query, cancel)
+            }
+            Database::ChessBase(b) => {
+                chessbase::search::search_first(b, candidates, query, progress, cancel)
+            }
+        }
+    }
+
     /// Memory a position search would need first and does not have (a PGN
     /// database's table, see [`PgnDb::positions_blocked`]).
     pub fn positions_blocked(&self) -> Option<u64> {

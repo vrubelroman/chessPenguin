@@ -673,4 +673,65 @@
     <string name="strength_range">%1$s, from %2$s to %3$s</string>
     <string name="strength">Strength</string>
     <string name="books_delete_cd">Delete the opening books</string>
+
+    <!-- Opponent preparation (task 48). -->
+    <string name="players">Players</string>
+    <string name="player_name_hint">Player name</string>
+    <string name="players_read_failed">Could not read players</string>
+    <string name="reading_players">Reading players…</string>
+    <string name="no_named_players">There are no named players in this database</string>
+    <string name="player_not_found">Player not found</string>
+    <string name="to_games">Back to games</string>
+    <string name="reset_search">Clear search</string>
+    <string name="prepare_action">Prepare</string>
+    <string name="prep_choose_color">Choose a color</string>
+    <string name="prep_against_player">Prepare against %1$s</string>
+    <string name="prep_against_white">Against White</string>
+    <string name="prep_against_black">Against Black</string>
+    <string name="prep_opponent">Prepare for opponent…</string>
+    <string name="prep_title">Opponent preparation</string>
+    <string name="prep_close_engine_line">Close the engine line first</string>
+    <!--suppress TypographyDashes: literal PGN null move -->
+    <string name="prep_null_move_unavailable">Search after a teaching -- is unavailable</string>
+    <string name="prep_as_white">White</string>
+    <string name="prep_as_black">Black</string>
+    <string name="prep_move_failed">Could not play this move</string>
+    <string name="prep_play_continuation">Play %1$s, %2$s, %3$s percent</string>
+    <string name="prep_board_start">Board, starting position. %1$s at the bottom.</string>
+    <string name="prep_board_after">Board, position after %1$s. %2$s at the bottom.</string>
+    <string name="turn_white">White to move</string>
+    <string name="turn_black">Black to move</string>
+    <string name="prep_opponent_plays">Opponent plays</string>
+    <string name="prep_opponents_play">Their opponents play</string>
+    <string name="prep_after">after %1$s</string>
+    <string name="prep_beginning">start</string>
+    <string name="prep_context_description">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="prep_failed">Could not calculate continuations</string>
+    <string name="prep_no_memory">Not enough memory to search this database</string>
+    <string name="prep_calculating">Calculating continuations…</string>
+    <string name="prep_position_absent">This position does not occur in games by %1$s</string>
+    <string name="prep_position_absent_hint">You can continue on the board or go back</string>
+    <string name="prep_all_ended">All games ended here</string>
+    <string name="prep_ended_here">Ended here: %1$s</string>
+    <string name="prep_no_normal">No normal continuation: %1$s</string>
+    <string name="to_game">Back to game</string>
+    <string name="to_players">Back to players</string>
+    <string name="prep_choose_move">Choose a move</string>
+    <plurals name="prep_wins">
+        <item quantity="one">%1$s win</item>
+        <item quantity="other">%1$s wins</item>
+    </plurals>
+    <plurals name="prep_draws">
+        <item quantity="one">%1$s draw</item>
+        <item quantity="other">%1$s draws</item>
+    </plurals>
+    <plurals name="prep_losses">
+        <item quantity="one">%1$s loss</item>
+        <item quantity="other">%1$s losses</item>
+    </plurals>
+    <string name="prep_unknown_accessibility">Unknown results: %1$d; excluded from the percentages.</string>
+    <string name="prep_continuation_description">%1$s. %2$d of %3$s, %4$s percent. Results for %5$s: %6$s, %7$s, %8$s; %9$s, %10$s and %11$s percent. %12$s Play.</string>
+    <string name="prep_play">Play</string>
+    <string name="prep_unknown_short">more %1$s</string>
+    <string name="prep_wdl_counts">+%1$s =%2$s −%3$s · W/D/L %4$s/%5$s/%6$s %%</string>
 </resources>

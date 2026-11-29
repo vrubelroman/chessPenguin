@@ -668,4 +668,56 @@
     <string name="strength_range">%1$s, %2$s dan %3$s gacha</string>
     <string name="strength">Kuch</string>
     <string name="books_delete_cd">Debyut kitoblarini o‘chirish</string>
+
+    <!-- Raqibga tayyorgarlik (48-vazifa). -->
+    <string name="players">Oʻyinchilar</string>
+    <string name="player_name_hint">Oʻyinchi ismi</string>
+    <string name="players_read_failed">Oʻyinchilarni oʻqib boʻlmadi</string>
+    <string name="reading_players">Oʻyinchilar oʻqilmoqda…</string>
+    <string name="no_named_players">Bu bazada nomi koʻrsatilgan oʻyinchilar yoʻq</string>
+    <string name="player_not_found">Oʻyinchi topilmadi</string>
+    <string name="to_games">Partiyalarga qaytish</string>
+    <string name="reset_search">Qidiruvni tozalash</string>
+    <string name="prepare_action">Tayyorlanish</string>
+    <string name="prep_choose_color">Rangni tanlang</string>
+    <string name="prep_against_player">Raqibga tayyorlanish %1$s</string>
+    <string name="prep_against_white">Oqlarga qarshi</string>
+    <string name="prep_against_black">Qoralarga qarshi</string>
+    <string name="prep_opponent">Raqibga tayyorlanish…</string>
+    <string name="prep_title">Raqibga tayyorgarlik</string>
+    <string name="prep_close_engine_line">Avval dvigatel chizigʻini yoping</string>
+    <!--suppress TypographyDashes: literal PGN null move -->
+    <string name="prep_null_move_unavailable">Oʻquv -- dan keyin qidirish mavjud emas</string>
+    <string name="prep_as_white">Oqlar</string>
+    <string name="prep_as_black">Qoralar</string>
+    <string name="prep_move_failed">Bu yurishni bajarib boʻlmadi</string>
+    <string name="prep_play_continuation">%1$s yurish, %2$s, %3$s foiz</string>
+    <string name="prep_board_start">Doska, boshlangʻich pozitsiya. Pastda %1$s.</string>
+    <string name="prep_board_after">Doska, %1$s dan keyingi pozitsiya. Pastda %2$s.</string>
+    <string name="turn_white">Oqlar yurishi</string>
+    <string name="turn_black">Qoralar yurishi</string>
+    <string name="prep_opponent_plays">Raqib yuradi</string>
+    <string name="prep_opponents_play">Uning raqiblari yuradi</string>
+    <string name="prep_after">%1$s dan keyin</string>
+    <string name="prep_beginning">boshlanishi</string>
+    <string name="prep_context_description">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="prep_failed">Davomlarni hisoblab boʻlmadi</string>
+    <string name="prep_no_memory">Bu bazadan qidirish uchun xotira yetarli emas</string>
+    <string name="prep_calculating">Davomlar hisoblanmoqda…</string>
+    <string name="prep_position_absent">%1$s partiyalarida bu pozitsiya yoʻq</string>
+    <string name="prep_position_absent_hint">Doskada davom etishingiz yoki orqaga qaytishingiz mumkin</string>
+    <string name="prep_all_ended">Barcha partiyalar shu yerda tugagan</string>
+    <string name="prep_ended_here">Shu yerda tugagan: %1$s</string>
+    <string name="prep_no_normal">Oddiy davom yoʻq: %1$s</string>
+    <string name="to_game">Partiyaga qaytish</string>
+    <string name="to_players">Oʻyinchilarga qaytish</string>
+    <string name="prep_choose_move">Yurishni tanlang</string>
+    <plurals name="prep_wins"><item quantity="one">%1$s gʻalaba</item><item quantity="other">%1$s gʻalaba</item></plurals>
+    <plurals name="prep_draws"><item quantity="one">%1$s durang</item><item quantity="other">%1$s durang</item></plurals>
+    <plurals name="prep_losses"><item quantity="one">%1$s magʻlubiyat</item><item quantity="other">%1$s magʻlubiyat</item></plurals>
+    <string name="prep_unknown_accessibility">Nomaʼlum natijalar: %1$d; ular foizlarga kiritilmaydi.</string>
+    <string name="prep_continuation_description">%1$s. %3$s dan %2$d tasi, %4$s foiz. %5$s natijalari: %6$s, %7$s, %8$s; %9$s, %10$s va %11$s foiz. %12$s Yurish.</string>
+    <string name="prep_play">Yurish</string>
+    <string name="prep_unknown_short">yana %1$s</string>
+    <string name="prep_wdl_counts">+%1$s =%2$s −%3$s · W/D/L %4$s/%5$s/%6$s %%</string>
 </resources>

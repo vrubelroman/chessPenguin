@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.navigationBars
@@ -150,6 +151,7 @@ fun GameScreen(
     onSettings: () -> Unit,
     onPlayGame: () -> Unit = {},
     onOpenDatabase: (String) -> Unit = {},
+    onPrepare: (PrepStart) -> Unit = {},
 ) {
     val app = app()
     val context = LocalContext.current
@@ -298,6 +300,7 @@ fun GameScreen(
     val reviewCycle = remember(place) { HashMap<Pair<Boolean, MoveJudgement>, Int>() }
     var menu by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf(false) }
+    var prepSheet by remember(place) { mutableStateOf(false) }
     @Suppress("DEPRECATION")
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val pgnCopied = stringResource(R.string.pgn_copied)
@@ -334,6 +337,9 @@ fun GameScreen(
     // The player bars above and below the board (§7.11); the top bar names the event.
     val whiteName = tag("White").trim().takeIf { it.isNotEmpty() && it != "?" }
     val blackName = tag("Black").trim().takeIf { it.isNotEmpty() && it != "?" }
+    val prepPathAvailable = g?.let { data ->
+        prepStartFromGame(data, current, db, whiteName ?: blackName.orEmpty(), whiteName != null) != null
+    } == true
     val whiteLabel = stringResource(R.string.tag_white)
     val blackLabel = stringResource(R.string.tag_black)
     val resultText = g?.let { resultLine(context, it.result) } ?: ""
@@ -1247,6 +1253,28 @@ fun GameScreen(
                                 menu = false
                                 info = true
                             })
+                            if (!newGame && !playGame && (whiteName != null || blackName != null)) {
+                                val reason = when {
+                                    preview != null -> stringResource(R.string.prep_close_engine_line)
+                                    !prepPathAvailable -> stringResource(R.string.prep_null_move_unavailable)
+                                    else -> null
+                                }
+                                DropdownMenuItem(
+                                    text = {
+                                        Column {
+                                            Text(stringResource(R.string.prep_opponent))
+                                            if (reason != null) {
+                                                Text(reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                        }
+                                    },
+                                    enabled = reason == null,
+                                    onClick = {
+                                        menu = false
+                                        prepSheet = true
+                                    },
+                                )
+                            }
                             DropdownMenuItem(text = { Text(stringResource(R.string.copy_pgn)) }, enabled = g != null, onClick = {
                                 menu = false
                                 scope.launch {
@@ -1332,6 +1360,42 @@ fun GameScreen(
                 board(Modifier.fillMaxWidth())
                 bottomBar()
                 side(Modifier.weight(1f))
+            }
+        }
+    }
+    if (prepSheet && g != null) {
+        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { prepSheet = false }) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+                Text(
+                    stringResource(R.string.prep_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                )
+                listOfNotNull(
+                    whiteName?.let { true to it },
+                    blackName?.let { false to it },
+                ).forEach { (white, name) ->
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable {
+                            prepStartFromGame(g, current, db, name, white)?.let {
+                                prepSheet = false
+                                onPrepare(it)
+                            }
+                        }.padding(horizontal = 24.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SideDisc(white)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            PlayerName(name, MaterialTheme.typography.bodyLarge)
+                            Text(
+                                stringResource(if (white) R.string.prep_as_white else R.string.prep_as_black),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
             }
         }
     }

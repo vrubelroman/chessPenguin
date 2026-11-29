@@ -73,6 +73,8 @@ pub(crate) struct Names {
     folded: Vec<String>,
     rank: Vec<u32>,
     games: Vec<u32>,
+    white_games: Vec<u32>,
+    black_games: Vec<u32>,
 }
 
 impl Names {
@@ -90,11 +92,15 @@ impl Names {
             };
         }
         let games = vec![0; shown.len()];
+        let white_games = vec![0; shown.len()];
+        let black_games = vec![0; shown.len()];
         Names {
             shown,
             folded,
             rank,
             games,
+            white_games,
+            black_games,
         }
     }
 
@@ -102,6 +108,30 @@ impl Names {
         if let Some(n) = self.games.get_mut(id as usize) {
             *n += 1;
         }
+    }
+
+    /// Counts one game of a player. A player on both sides still has one game in
+    /// total, while each colour has that game in its own count.
+    pub(crate) fn count_player_game(&mut self, white: u32, black: u32) {
+        self.count(white);
+        if black != white {
+            self.count(black);
+        }
+        if let Some(n) = self.white_games.get_mut(white as usize) {
+            *n += 1;
+        }
+        if let Some(n) = self.black_games.get_mut(black as usize) {
+            *n += 1;
+        }
+    }
+
+    pub(crate) fn player_counts(&self, id: u32) -> (u32, u32, u32) {
+        let at = |values: &[u32]| values.get(id as usize).copied().unwrap_or(0);
+        (
+            at(&self.games),
+            at(&self.white_games),
+            at(&self.black_games),
+        )
     }
 
     pub(crate) fn get(&self, id: u32) -> &str {
@@ -129,19 +159,35 @@ impl Names {
     /// Up to `limit` names containing every word of `query`: names starting with
     /// the first word first, then by number of games. Also the number of matches.
     pub(crate) fn suggest(&self, query: &str, limit: usize) -> (Vec<Suggestion>, usize) {
+        self.suggest_page(query, 0, limit, false)
+    }
+
+    /// A page of suggestions. With `all_when_empty`, an empty query lists every
+    /// non-empty name alphabetically (the Android player picker); otherwise it has
+    /// the old behaviour and returns no suggestions.
+    pub(crate) fn suggest_page(
+        &self,
+        query: &str,
+        start: usize,
+        limit: usize,
+        all_when_empty: bool,
+    ) -> (Vec<Suggestion>, usize) {
         let words = words(query);
-        if words.is_empty() {
+        let all = words.is_empty() && all_when_empty;
+        if words.is_empty() && !all {
             return (Vec::new(), 0);
         }
         let mut hits: Vec<(bool, u32, u32)> = self
             .folded
             .iter()
             .enumerate()
-            .filter(|(_, n)| words.iter().all(|w| n.contains(w.as_str())))
+            .filter(|(_, n)| {
+                !n.trim().is_empty() && (all || words.iter().all(|w| n.contains(w.as_str())))
+            })
             .map(|(id, n)| {
                 let id = id as u32;
                 (
-                    !n.starts_with(words[0].as_str()),
+                    !all && !n.starts_with(words[0].as_str()),
                     id,
                     self.games[id as usize],
                 )
@@ -149,12 +195,18 @@ impl Names {
             .collect();
         let total = hits.len();
         hits.sort_by(|a, b| {
-            a.0.cmp(&b.0)
-                .then(b.2.cmp(&a.2))
-                .then(self.rank(a.1).cmp(&self.rank(b.1)))
+            if all {
+                self.rank(a.1).cmp(&self.rank(b.1)).then(a.1.cmp(&b.1))
+            } else {
+                a.0.cmp(&b.0)
+                    .then(b.2.cmp(&a.2))
+                    .then(self.rank(a.1).cmp(&self.rank(b.1)))
+                    .then(a.1.cmp(&b.1))
+            }
         });
         let list = hits
             .into_iter()
+            .skip(start)
             .take(limit)
             .map(|(_, id, games)| Suggestion {
                 id,
@@ -505,8 +557,7 @@ impl Base {
             if u(0x23, 2) >= 64576 {
                 chess960 += 1;
             }
-            base.players.count(u(0x09, 3));
-            base.players.count(u(0x0c, 3));
+            base.players.count_player_game(u(0x09, 3), u(0x0c, 3));
             base.tournaments.count(u(0x0f, 3));
         }
         base.games = games;
@@ -1004,6 +1055,21 @@ impl Base {
     /// Player names for a filter being typed, and the number of matches.
     pub fn suggest_players(&self, query: &str, limit: usize) -> (Vec<Suggestion>, usize) {
         self.players.suggest(query, limit)
+    }
+
+    /// A page of player names; an empty query lists every named player.
+    pub fn suggest_players_page(
+        &self,
+        query: &str,
+        start: usize,
+        limit: usize,
+    ) -> (Vec<Suggestion>, usize) {
+        self.players.suggest_page(query, start, limit, true)
+    }
+
+    /// Total, white and black games of a player (a self-game counts once in total).
+    pub fn player_counts(&self, id: u32) -> (u32, u32, u32) {
+        self.players.player_counts(id)
     }
 
     /// Tournament names ("Title (Place)") for a filter being typed.
