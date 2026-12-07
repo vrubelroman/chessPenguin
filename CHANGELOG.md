@@ -4,6 +4,17 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [2.5.3] — 2026-12-08
+
+- Linux: ChessPenguin is published to the package repository at forgejo.vrubel.xyz for Debian/Ubuntu (apt),
+  Fedora (dnf) and Arch (pacman), so it is installed and updated with the system. The website shows how to
+  add the repository; the other ways to install stay.
+- Desktop: when ChessPenguin is installed as a deb, rpm or Arch package, the update window no longer downloads
+  a file; it shows the command to update with the system's package manager (with «Copy») and, if the
+  repository is not added yet, how to add it.
+- Linux: the deb package works on Ubuntu 24.04 — it now depends on libasound2t64 first, so apt no longer picks
+  a sound library the program cannot start with.
+
 ## [2.5.2] — 2026-11-30
 
 - Android: the «Analyse game» button is in the bottom bar next to the engine button and has the

@@ -43,6 +43,11 @@
     <category>BoardGame</category>
   </categories>
   <releases>
+    <release version="2.5.3" date="2026-12-08">
+      <description>
+        <p>ChessPenguin can be installed and updated from its own package repository with apt, dnf or pacman; the update window shows the system command for package installs. The deb package starts on Ubuntu 24.04 again.</p>
+      </description>
+    </release>
     <release version="2.5.2" date="2026-11-30">
       <description>
         <p>On Android, game analysis is available in the bottom bar next to the engine, and previous/next navigation supports taps and long presses. Simple opponent preparation offers exact player selection from a database or game, a board oriented to the user's side, continuation arrows and frequency-sorted statistics with game counts and wins, draws and losses.</p>
