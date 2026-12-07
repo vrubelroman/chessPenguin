@@ -1,7 +1,7 @@
 # Maintainer: vrubelroman <vrubelroman@gmail.com>
 pkgname=chesspenguin-bin
 _appid=io.github.vrubelroman.chessPenguin
-pkgver=2.5.0
+pkgver=2.5.3
 pkgrel=1
 pkgdesc="Chess database: view, enter and analyse PGN and ChessBase games; Stockfish on request"
 arch=('x86_64')
@@ -14,7 +14,7 @@ provides=('chesspenguin')
 conflicts=('chesspenguin')
 options=('!debug')
 source=("${url}/releases/download/v${pkgver}/ChessPenguin-${pkgver}-linux-x86_64.tar.gz")
-sha256sums=('ad1ed4e987759d765668029f3c1193ea1449443548bf3762ef404f8ed9713c06')
+sha256sums=('7f8301a1bf3ef08ec2bc5480bdd28d2f6c8730b544e0692d9c115986932ee14e')
 
 package() {
     cd "ChessPenguin-${pkgver}-linux-x86_64"
