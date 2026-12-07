@@ -8,15 +8,19 @@
 //!   offers to restart (Windows can rename a running executable, Linux can replace it);
 //! - macOS: the disk image is downloaded, checked and opened; the user drags the app
 //!   over the old one, as at the first installation;
-//! - deb, rpm, Arch and Flatpak packages: their files belong to the system's package
-//!   manager, so the package is downloaded into Downloads, checked, and the one command
-//!   that installs it is shown with a Copy button;
+//! - deb, rpm (not openSUSE) and Arch packages: their files belong to the system's
+//!   package manager, so nothing is downloaded: the window shows the command that
+//!   updates the system (apt, dnf, pacman) with a Copy button, and, when our package
+//!   repository is not set up there (the package came as a file from the site), how to
+//!   add it (see [`system_update`]);
+//! - openSUSE rpm and Flatpak packages: the package is downloaded into Downloads,
+//!   checked, and the one command that installs it is shown with a Copy button;
 //! - the AUR package: it is updated with the AUR helper (the command is shown);
 //! - anything else (a build from the sources): a link to the download page.
 //!
 //! `CP_UPDATE_SOURCE=<dir>` reads `latest.json` (the GitHub answer) and the assets from
 //! a directory instead (tests, manual checks); `CP_UPDATE_KIND=<kind>` pretends another
-//! kind of installation.
+//! kind of installation, `CP_UPDATE_REPO=1|0` that our package repository is (not) set up.
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -588,6 +592,76 @@ pub fn install_command(kind: &Install, file: &Path) -> Option<String> {
     Some(format!("cd {dir} && {install} {name}"))
 }
 
+/// The site's instructions for adding our package repository.
+pub const REPO_PAGE: &str = "https://chess.vrubel.xyz/#download-linux-repo";
+/// Our package registry on Forgejo (in apt sources, dnf repo files, pacman.conf).
+const REPO_URL: &str = "forgejo.vrubel.xyz/api/packages/vrubelroman/";
+/// Its section in pacman.conf.
+const ARCH_SECTION: &str = "[vrubelroman.main.forgejo.vrubel.xyz]";
+
+/// How a system package is updated: by the system, not by the program.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SystemUpdate {
+    pub command: &'static str,
+    /// Our repository is set up, so the command finds the new version.
+    pub repo: bool,
+}
+
+/// The system update for a deb, rpm (not openSUSE: no repository for zypper) or Arch
+/// package; `None` for the other installations. Reads the package manager's
+/// configuration only (no privileged commands).
+pub fn system_update(kind: &Install) -> Option<SystemUpdate> {
+    let mut u = system_update_in(Path::new("/"), kind, suse())?;
+    if let Ok(v) = std::env::var("CP_UPDATE_REPO") {
+        u.repo = v == "1";
+    }
+    Some(u)
+}
+
+fn system_update_in(root: &Path, kind: &Install, suse: bool) -> Option<SystemUpdate> {
+    let (command, files, needle): (_, Vec<PathBuf>, String) = match kind {
+        Install::Deb => (
+            "sudo apt update && sudo apt install --only-upgrade chesspenguin",
+            std::iter::once(root.join("etc/apt/sources.list"))
+                .chain(files_in(&root.join("etc/apt/sources.list.d")))
+                .collect(),
+            format!("{REPO_URL}debian"),
+        ),
+        Install::Rpm if !suse => (
+            "sudo dnf upgrade chesspenguin",
+            files_in(&root.join("etc/yum.repos.d")),
+            format!("{REPO_URL}rpm"),
+        ),
+        Install::Arch => (
+            "sudo pacman -Syu",
+            std::iter::once(root.join("etc/pacman.conf"))
+                .chain(files_in(&root.join("etc/pacman.d")))
+                .collect(),
+            ARCH_SECTION.to_owned(),
+        ),
+        _ => return None,
+    };
+    let repo = files.iter().any(|f| {
+        std::fs::read_to_string(f).is_ok_and(|t| {
+            t.lines()
+                .any(|l| !l.trim_start().starts_with('#') && l.contains(&needle))
+        })
+    });
+    Some(SystemUpdate { command, repo })
+}
+
+/// The files of a configuration directory (none when it is missing).
+fn files_in(dir: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(dir)
+        .map(|d| {
+            d.flatten()
+                .map(|e| e.path())
+                .filter(|p| p.is_file())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// The command for the AUR package (no download: the helper builds it).
 pub const AUR_COMMAND: &str = "yay -Syu chesspenguin-bin";
 /// The same with the other common AUR helper.
@@ -725,6 +799,66 @@ mod tests {
             assert_eq!(r.asset_for(&kind).map(|a| a.name.as_str()), Some(name));
         }
         assert!(r.asset_for(&Install::Aur).is_none());
+    }
+
+    #[test]
+    fn system_update_by_package_manager() {
+        let root = std::env::temp_dir().join(format!("cp-sysupd-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let at = |rel: &str, text: &str| {
+            let p = root.join(rel);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, text).unwrap();
+        };
+        let get = |k: &Install| system_update_in(&root, k, false);
+        // Installed from a file: the command, but no repository.
+        for k in [Install::Deb, Install::Rpm, Install::Arch] {
+            assert_eq!(get(&k).map(|u| u.repo), Some(false), "{k:?}");
+        }
+        assert_eq!(
+            get(&Install::Deb).unwrap().command,
+            "sudo apt update && sudo apt install --only-upgrade chesspenguin"
+        );
+        assert_eq!(
+            get(&Install::Rpm).unwrap().command,
+            "sudo dnf upgrade chesspenguin"
+        );
+        assert_eq!(get(&Install::Arch).unwrap().command, "sudo pacman -Syu");
+        // Not system packages, and openSUSE (zypper): no system update.
+        for k in [
+            Install::Flatpak,
+            Install::Aur,
+            Install::Other,
+            Install::Mac,
+            Install::Tarball(PathBuf::from("/x")),
+            Install::AppImage(PathBuf::from("/x")),
+            Install::Windows(PathBuf::from("/x")),
+        ] {
+            assert_eq!(get(&k), None, "{k:?}");
+        }
+        assert_eq!(system_update_in(&root, &Install::Rpm, true), None);
+        // A commented-out line does not count.
+        at(
+            "etc/apt/sources.list.d/forgejo-chesspenguin.list",
+            "# deb https://forgejo.vrubel.xyz/api/packages/vrubelroman/debian bookworm main\n",
+        );
+        assert!(!get(&Install::Deb).unwrap().repo);
+        at(
+            "etc/apt/sources.list.d/forgejo-chesspenguin.list",
+            "deb [signed-by=/etc/apt/keyrings/forgejo-vrubelroman.asc] https://forgejo.vrubel.xyz/api/packages/vrubelroman/debian bookworm main\n",
+        );
+        assert!(get(&Install::Deb).unwrap().repo);
+        at(
+            "etc/yum.repos.d/vrubelroman.repo",
+            "[gitea-vrubelroman]\nbaseurl=https://forgejo.vrubel.xyz/api/packages/vrubelroman/rpm\n",
+        );
+        assert!(get(&Install::Rpm).unwrap().repo);
+        at(
+            "etc/pacman.conf",
+            "[core]\nInclude = /etc/pacman.d/mirrorlist\n\n[vrubelroman.main.forgejo.vrubel.xyz]\nSigLevel = Required\n",
+        );
+        assert!(get(&Install::Arch).unwrap().repo);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

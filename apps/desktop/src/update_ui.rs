@@ -28,6 +28,8 @@ pub struct UpdateDialog {
     auto: Option<bool>,
     job: Option<(u64, Background<Result<Applied, String>>)>,
     result: Option<Result<Applied, String>>,
+    /// The system update of a deb/rpm/Arch package (read once, when the window opens).
+    system: Option<Option<update::SystemUpdate>>,
 }
 
 fn mb(bytes: u64) -> String {
@@ -279,6 +281,16 @@ impl UpdateDialog {
             ui.add_space(4.0);
             retry = true;
         }
+        let system = self
+            .system
+            .get_or_insert_with(|| update::system_update(kind))
+            .clone();
+        if let Some(sys) = system {
+            system_body(ui, &sys, events);
+            self.not_now_row(ui, release, events);
+            footnote(ui, kind);
+            return;
+        }
         let action = |retry: bool, first: &'static str| if retry { tr("Try again") } else { first };
         // What to do.
         match (kind, asset) {
@@ -337,17 +349,12 @@ impl UpdateDialog {
                 ui.hyperlink_to(update::DOWNLOAD_PAGE, update::DOWNLOAD_PAGE);
             }
         }
-        if !matches!(kind, Install::Other) {
-            ui.add_space(4.0);
-            ui.label(
-                RichText::new(trf(
-                    "Installation: {kind}",
-                    &[("kind", &install_name(kind))],
-                ))
-                .small()
-                .weak(),
-            );
-        }
+        footnote(ui, kind);
+    }
+
+    fn not_now_row(&mut self, ui: &mut Ui, release: &Release, events: &mut Vec<UpdateEvent>) {
+        ui.add_space(6.0);
+        ui.horizontal(|ui| self.not_now(ui, release, events));
     }
 
     /// "Not now" and "Skip this version".
@@ -365,6 +372,58 @@ impl UpdateDialog {
             events.push(UpdateEvent::Skip(release.version.clone()));
             self.open = false;
         }
+    }
+}
+
+/// "Installation: deb package" (for support).
+fn footnote(ui: &mut Ui, kind: &Install) {
+    if !matches!(kind, Install::Other) {
+        ui.add_space(4.0);
+        ui.label(
+            RichText::new(trf(
+                "Installation: {kind}",
+                &[("kind", &install_name(kind))],
+            ))
+            .small()
+            .weak(),
+        );
+    }
+}
+
+/// A system package: the system updates it; the program downloads nothing.
+fn system_body(ui: &mut Ui, sys: &update::SystemUpdate, events: &mut Vec<UpdateEvent>) {
+    ui.label(system_text(sys.repo));
+    if !sys.repo {
+        ui.add_space(4.0);
+        ui.label(tr(
+            "1. Add the ChessPenguin package repository (once), as the website shows:",
+        ));
+        ui.hyperlink_to(update::REPO_PAGE, update::REPO_PAGE);
+        ui.label(tr("2. Then update with this command:"));
+    }
+    command_line(ui, sys.command, events);
+    ui.label(tr("Open the Terminal, paste the command (Ctrl+Shift+V) and press Enter. It asks for your password: while you type it nothing is shown, that is normal."));
+    ui.label(tr(
+        "When the command has finished, start ChessPenguin again.",
+    ));
+    if !sys.repo {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(tr("Or download the new package from the website:")).weak());
+            ui.hyperlink_to(update::DOWNLOAD_PAGE, update::DOWNLOAD_PAGE);
+        });
+    }
+}
+
+/// The first line for a system package, with or without our repository.
+fn system_text(repo: bool) -> &'static str {
+    if repo {
+        tr(
+            "ChessPenguin is installed from its package repository, so the system updates it, together with the other programs.",
+        )
+    } else {
+        tr(
+            "ChessPenguin was installed as a package file, so the system's package manager owns its files and the program does not replace them. With the ChessPenguin repository added, the system updates it together with the other programs.",
+        )
     }
 }
 
@@ -413,4 +472,19 @@ fn open_folder(dir: &std::path::Path) {
         "xdg-open"
     };
     let _ = std::process::Command::new(program).arg(dir).spawn();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn system_text_depends_on_the_repository() {
+        assert!(system_text(true).contains("repository, so"));
+        assert!(system_text(false).contains("package file"));
+        crate::i18n::set_lang(crate::i18n::Lang::Ru);
+        assert_ne!(system_text(false), system_text(true));
+        assert!(!system_text(true).starts_with("ChessPenguin is"));
+        crate::i18n::set_lang(crate::i18n::Lang::En);
+    }
 }
